@@ -189,8 +189,8 @@ public final class ZeroDLQ {
         try {
             resposta = futuro.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException e) {
-            // shortcut: antes do Java 16, cancel não fecha a conexão com o corpo parado; ela fica
-            // aberta até o servidor encerrar. Subir o release mínimo resolve.
+            // shortcut: não verificado se no Java 11 o cancel fecha a conexão com o corpo parado; a
+            // chamada retorna no prazo de qualquer forma. Conferir se conexões presas aparecerem.
             futuro.cancel(true);
             throw new UncheckedIOException(new HttpTimeoutException("ZeroDLQ: tempo esgotado"));
         } catch (InterruptedException e) {

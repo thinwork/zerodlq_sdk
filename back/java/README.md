@@ -1,6 +1,6 @@
 # ZeroDLQ para Java
 
-SDK de **servidor** da API v1 do ZeroDLQ. Java 11 ou superior, `java.net.http` e uma dependência: [Gson](https://github.com/google/gson) 2.15.0.
+SDK de **servidor** da API v1 do ZeroDLQ. Java 11 ou superior, `java.net.http` e uma dependência direta: [Gson](https://github.com/google/gson) 2.15.0, que traz junto `error_prone_annotations` (só anotações).
 
 > Não coloque a chave em aplicativo distribuído ao usuário: ela dá acesso aos dados do sistema.
 
@@ -151,4 +151,4 @@ javac --release 11 -encoding UTF-8 -cp "target/classes:lib/*" -d target/test-cla
 java -jar lib/junit-platform-console-standalone-1.14.5.jar execute -cp target/test-classes:target/classes:lib/gson-2.15.0.jar --scan-classpath
 ```
 
-No Windows, se o Java falhar com `Unable to establish loopback connection`, aponte o socket interno do JDK para outra pasta: `-Djdk.net.unixdomain.tmpdir=C:/Windows/Temp`.
+No Windows, se o Java falhar com `Unable to establish loopback connection`, aponte o socket interno do JDK para outra pasta: `-Djdk.net.unixdomain.tmpdir=C:/Windows/Temp` (no Maven, dentro de `-DargLine="..."`; não testado).
