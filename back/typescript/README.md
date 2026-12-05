@@ -44,6 +44,10 @@ const { guid } = await zerodlq.incluirFalha({
 
 Os nomes dos campos são os mesmos do contrato (`openapi.yaml`).
 
+A `url` precisa ser `https://`; `http://` só é aceito para `localhost`, `127.0.0.1` e `[::1]`. Qualquer outra é erro na construção do cliente.
+
+A `chave` com espaço, quebra de linha ou caractere de controle também é recusada na construção, sem aparecer no erro. Confira se a variável de ambiente ou o *secret* não ganhou uma quebra de linha no fim.
+
 | Método | Faz |
 |---|---|
 | `incluirFalha(falha)` | Registra uma falha. |
@@ -90,8 +94,13 @@ Códigos e significados em [docs/erros.md](../../docs/erros.md).
 - Erro da API como `ZeroDLQError`.
 - Paginação por cursor.
 - Tempo máximo por requisição (`timeoutMs`, padrão 10 s).
+- Redirecionamento não é seguido: um 3xx vira `ZeroDLQError`.
 
 Ele **não repete requisições**. A inclusão aceita duplicata: se você reenviar depois de um timeout, podem nascer dois registros.
+
+## Segurança de transporte
+
+O SDK usa o TLS do runtime: não fixa versão, cifra nem curva e não tem opção para desligar a validação do certificado. Não foi verificado a partir de qual versão do Node.js a troca de chaves híbrida X25519MLKEM768 vem ligada por padrão.
 
 ## Exemplos
 

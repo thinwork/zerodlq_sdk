@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tgz
+.env
+.env.*
+# Cópia do SDK de servidor feita na hora de publicar a função (ver exemplos/supabase).
+exemplos/supabase/functions/zerodlq-falhas/zerodlq.ts
