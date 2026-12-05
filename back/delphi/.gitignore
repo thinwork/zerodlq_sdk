@@ -1,0 +1,17 @@
+*.dcu
+*.exe
+*.dll
+*.res
+*.dproj
+*.dproj.local
+*.dsk
+*.identcache
+*.local
+*.stat
+*.map
+__history/
+__recovery/
+Win32/
+Win64/
+.env
+.env.*
