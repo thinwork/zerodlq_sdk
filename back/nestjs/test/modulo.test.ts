@@ -2,8 +2,12 @@
 // Os decoradores são aplicados como funções porque o Node não executa a sintaxe `@`.
 import "reflect-metadata";
 import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   BadRequestException,
   Controller,
@@ -210,5 +214,24 @@ test("ajustar altera ou descarta; se ele lançar, a resposta não muda", async (
     assert.deepEqual(enviados.map((e) => e.corpo.erro_mensagem), ["***"]);
   } finally {
     await app.close();
+  }
+});
+
+test("sem o SDK: o npm não o busca sozinho e o erro diz o que fazer", async () => {
+  const raiz = fileURLToPath(new URL("..", import.meta.url));
+  const manifesto = JSON.parse(readFileSync(join(raiz, "package.json"), "utf8"));
+  assert.equal(manifesto.peerDependenciesMeta.zerodlq.optional, true);
+  assert.equal(manifesto.dependencies?.zerodlq, undefined);
+
+  // Cópia do pacote num lugar onde só o Nest é alcançável.
+  const pasta = mkdtempSync(join(tmpdir(), "zerodlq-nestjs-"));
+  try {
+    cpSync(join(raiz, "dist"), join(pasta, "dist"), { recursive: true });
+    cpSync(join(raiz, "package.json"), join(pasta, "package.json"));
+    mkdirSync(join(pasta, "node_modules"));
+    symlinkSync(join(raiz, "node_modules", "@nestjs"), join(pasta, "node_modules", "@nestjs"), "junction");
+    await assert.rejects(import(pathToFileURL(join(pasta, "dist", "index.js")).href), /falta o SDK de servidor/);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
   }
 });

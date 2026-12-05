@@ -39,7 +39,7 @@ npm run sdk       # empacota o SDK em zerodlq-0.1.0.tgz, que sobe junto com a fu
 npm install
 ```
 
-O pacote `zerodlq` não está publicado no npm: sem o `npm run sdk`, o `npm install` falha. Ao atualizar o SDK, rode os dois comandos de novo.
+A dependência `zerodlq` aponta para esse arquivo (`file:zerodlq-0.1.0.tgz`): sem o `npm run sdk`, o `npm install` falha em vez de procurar o registro. **Não rode `npm install zerodlq`**: um pacote com esse nome no registro público não é este SDK. Ao atualizar o SDK, rode os dois comandos de novo.
 
 Copie [exemplos/env.exemplo](exemplos/env.exemplo) para `functions/.env`, ajuste, e então, em `back/firebase`:
 
@@ -53,6 +53,8 @@ O `codebase` próprio evita que a publicação mexa nas funções que o projeto 
 `ORIGENS_PERMITIDAS` aceita várias origens separadas por vírgula, sem barra no final. A função sai na região padrão do Firebase (`us-central1`); mude em `index.ts` se precisar.
 
 ## No navegador
+
+O `zerodlq-web` também não está publicado: instale o arquivo gerado em [front/javascript](../../front/javascript/), nunca pelo nome.
 
 ```ts
 const zerodlq = new ZeroDLQNavegador({

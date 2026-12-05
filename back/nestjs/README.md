@@ -7,11 +7,11 @@ Módulo sobre o [SDK de servidor TypeScript](../typescript/): um serviço injet�
 | | Suportado | Testado |
 |---|---|---|
 | NestJS | 11 e 12 | 11.2.12 e 12.6.3 |
-| Node.js | 22.12 ou superior | 22.23.5 (NestJS 11 e 12) e 26.12.1 (NestJS 12) |
+| Node.js | 22.12 ou superior | 22.23.5 (NestJS 11 e 12) e 26.12.1 (NestJS 12); 22.12.0 só instalação e importação (NestJS 11) |
 | Plataforma HTTP | Express e Fastify | os dois |
 | TypeScript | | 5.9.3 |
 
-O pacote é ESM. Aplicação CommonJS foi testada com NestJS 11, Express e `"module": "nodenext"` e `"skipLibCheck": true` no `tsconfig.json`; outras configurações de módulo não foram testadas.
+O pacote é ESM. Aplicação CommonJS foi testada com NestJS 11, Express e `"module": "nodenext"` e `"skipLibCheck": true` no `tsconfig.json`; outras configurações de módulo não foram testadas. No Node.js 22.12.0, a aplicação CommonJS mostra um `ExperimentalWarning` do `require` de ESM.
 
 ## Instalação
 
@@ -29,11 +29,16 @@ npm run build
 npm pack
 ```
 
-No seu projeto, instale os dois **no mesmo comando**, para o npm não procurar `zerodlq` no registro:
+No seu projeto, instale **primeiro o SDK** e depois o módulo, os dois a partir dos arquivos gerados:
 
 ```sh
-npm install caminho/para/zerodlq-0.1.0.tgz caminho/para/zerodlq-nestjs-0.1.0.tgz
+npm install caminho/para/zerodlq-0.1.0.tgz
+npm install caminho/para/zerodlq-nestjs-0.1.0.tgz
 ```
+
+> **Não rode `npm install zerodlq`.** Um pacote com esse nome no registro público não é este SDK.
+
+O módulo precisa do SDK; `zerodlq` é dependência par **opcional** para o npm nunca instalá-la sozinho a partir do registro. Sem o SDK, a importação falha com `ZeroDLQ: falta o SDK de servidor`. Nessa situação o npm 10 ainda consulta o nome no registro, sem instalar nada; na ordem acima não há consulta (npm 10.9 e 12.2). pnpm e Yarn não foram testados.
 
 ## Módulo
 

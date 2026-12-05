@@ -1,5 +1,6 @@
 // Módulo NestJS sobre o SDK de servidor do ZeroDLQ (back/typescript).
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import {
   Catch,
   HttpException,
@@ -13,7 +14,23 @@ import {
   type ModuleMetadata,
 } from "@nestjs/common";
 import { BaseExceptionFilter } from "@nestjs/core";
-import { ZeroDLQ, type NovaFalha, type Opcoes } from "zerodlq";
+import type { NovaFalha, Opcoes } from "zerodlq";
+
+// O peer é opcional para o npm não buscar `zerodlq` no registro, onde ele não é este SDK. A carga
+// é por `require` para a falta dele dizer o que fazer, em vez do erro do Node, que convida a isso.
+function carregarSdk(): typeof import("zerodlq") {
+  try {
+    return createRequire(import.meta.url)("zerodlq");
+  } catch (causa) {
+    if ((causa as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw causa;
+    throw new Error(
+      "ZeroDLQ: falta o SDK de servidor. Instale o zerodlq-0.1.0.tgz gerado a partir de back/typescript. " +
+        "Não rode `npm install zerodlq`: um pacote com esse nome no registro público não é este SDK.",
+      { cause: causa },
+    );
+  }
+}
+const { ZeroDLQ } = carregarSdk();
 
 /** O cliente do SDK de servidor, injetável. Todos os métodos são os de `ZeroDLQ`. */
 @Injectable()

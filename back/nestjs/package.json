@@ -27,6 +27,11 @@
     "rxjs": "^7.1.0",
     "zerodlq": "^0.1.0"
   },
+  "peerDependenciesMeta": {
+    "zerodlq": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@nestjs/common": "^12.6.0",
     "@nestjs/core": "^12.6.0",
