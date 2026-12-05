@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { inspect } from "node:util";
 import { Status, ZeroDLQ, ZeroDLQError } from "../src/index.ts";
@@ -128,4 +130,39 @@ test("a chave não aparece ao imprimir o cliente", () => {
   const { api } = cliente();
   assert.ok(!inspect(api, { showHidden: true, depth: 5 }).includes(CHAVE));
   assert.ok(!JSON.stringify(api).includes(CHAVE));
+});
+
+test("só https; http apenas para a própria máquina", () => {
+  const criar = (url: string) => new ZeroDLQ({ url, chave: CHAVE });
+  for (const url of ["https://api.exemplo.invalid", "http://localhost:8080", "http://127.0.0.1", "http://[::1]:3000/base"]) {
+    assert.doesNotThrow(() => criar(url), url);
+  }
+  for (const url of ["http://api.exemplo.invalid", "http://localhost.exemplo.invalid", "http://localhost@exemplo.invalid", "ftp://localhost", "api.exemplo.invalid", "/v1"]) {
+    assert.throws(() => criar(url), /ZeroDLQ: (use https|url inválida)/, url);
+  }
+});
+
+test("chave com quebra de linha é recusada sem ser repetida no erro", () => {
+  assert.throws(
+    () => new ZeroDLQ({ url: "https://api.exemplo.invalid", chave: `${CHAVE}\nresto` }),
+    (e: Error) => !e.message.includes(CHAVE),
+  );
+});
+
+// Servidor na própria máquina: nada sai para a rede.
+test("redirecionamento não é seguido e vira erro", async () => {
+  const caminhos: string[] = [];
+  const servidor = createServer((req, res) => {
+    caminhos.push(req.url!);
+    res.writeHead(307, { Location: "/outro-lugar" }).end();
+  });
+  await new Promise<void>((ok) => servidor.listen(0, "127.0.0.1", ok));
+  try {
+    const { port } = servidor.address() as AddressInfo;
+    const api = new ZeroDLQ({ url: `http://127.0.0.1:${port}`, chave: CHAVE });
+    await assert.rejects(api.sistemas(), { name: "ZeroDLQError", status: 307, erro: "interno" });
+    assert.deepEqual(caminhos, ["/v1/sistemas"]);
+  } finally {
+    servidor.close();
+  }
 });

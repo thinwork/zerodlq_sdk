@@ -170,7 +170,7 @@ export class ZeroDLQError extends Error {
 }
 
 export interface Opcoes {
-  /** Endereço da instalação, por exemplo `https://zerodlq.exemplo.invalid`. Use HTTPS. */
+  /** Endereço da instalação, por exemplo `https://zerodlq.exemplo.invalid`. `http://` só em localhost. */
   url: string;
   /** Chave `zdlq_...` do sistema. Leia de variável de ambiente ou cofre. */
   chave: string;
@@ -192,10 +192,14 @@ export class ZeroDLQ {
   constructor(opcoes: Opcoes) {
     if (!opcoes.url) throw new Error("ZeroDLQ: informe a url");
     if (!opcoes.chave) throw new Error("ZeroDLQ: informe a chave");
+    // Quebra de linha no meio da chave faria o fetch citá-la na mensagem de erro.
+    if (!/^[\x21-\x7e]+$/.test(opcoes.chave)) throw new Error("ZeroDLQ: chave com caractere inválido");
+    validarUrl(opcoes.url);
     this.#url = opcoes.url.replace(/\/+$/, "");
     this.#chave = opcoes.chave;
     this.#timeoutMs = opcoes.timeoutMs ?? 10_000;
-    this.#fetch = opcoes.fetch ?? fetch;
+    // Sem o invólucro, alguns runtimes recusam o fetch global chamado como método.
+    this.#fetch = opcoes.fetch ?? ((entrada, init) => fetch(entrada, init));
   }
 
   /** Não é repetida automaticamente: a API aceita duplicata. */
@@ -249,6 +253,9 @@ export class ZeroDLQ {
       method: metodo,
       headers,
       body: corpo && JSON.stringify(corpo),
+      // A chave vai no cabeçalho: 3xx não é seguido e vira ZeroDLQError. "manual" em vez de
+      // "error" porque nem todo runtime aceita "error".
+      redirect: "manual",
       signal: AbortSignal.timeout(this.#timeoutMs),
     });
 
@@ -269,6 +276,20 @@ export class ZeroDLQ {
       );
     }
     return json as T;
+  }
+}
+
+// A chave só trafega cifrada; http fica restrito à própria máquina.
+function validarUrl(url: string): void {
+  let partes: URL;
+  try {
+    partes = new URL(url);
+  } catch {
+    throw new Error("ZeroDLQ: url inválida");
+  }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(partes.hostname);
+  if (partes.protocol !== "https:" && !(partes.protocol === "http:" && local)) {
+    throw new Error("ZeroDLQ: use https (http só para localhost, 127.0.0.1 e [::1])");
   }
 }
 
