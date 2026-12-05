@@ -4,7 +4,7 @@ SDK de **servidor** da API v1 do ZeroDLQ. PHP 8.2 ou superior, com as extensões
 
 > A chave dá acesso aos dados do sistema: ela fica no servidor, nunca em HTML ou JavaScript entregue ao navegador.
 
-**O que foi testado:** os testes sem rede em PHP 8.2, 8.3, 8.4 e 8.5 no Linux e em PHP 8.3 no Windows; no Linux, também uma conexão HTTPS contra um servidor de teste local, com certificado não confiável e nome que não confere recusados. Nada foi testado contra uma instalação real do ZeroDLQ.
+**O que foi testado:** os testes sem rede em PHP 8.2, 8.3, 8.4 e 8.5 no Linux e em PHP 8.3 no Windows; no Linux, também uma conexão HTTPS contra um servidor de teste local, com certificado não confiável e nome que não confere recusados. O CI repete os testes em PHP 8.2 a 8.5 (Linux), com `composer validate` e a instalação por `path`. As oito operações passaram contra uma instância de teste da API (PHP 8.4, Linux, HTTP local); HTTPS contra uma instalação real do ZeroDLQ não foi testado.
 
 ## Instalação
 

@@ -16,18 +16,13 @@ Não é uma DLL nativa: só pode ser usada por código .NET.
 
 ## Instalação
 
-O pacote ainda não está publicado no NuGet. Gere-o a partir deste repositório:
+O pacote ainda não está publicado no NuGet. Clone este repositório e referencie o projeto:
 
 ```sh
-cd back/csharp
-dotnet pack src/ZeroDLQ -c Release -o artefatos
+dotnet add reference caminho/para/zerodlq_sdk/back/csharp/src/ZeroDLQ/ZeroDLQ.csproj
 ```
 
-No seu projeto:
-
-```sh
-dotnet add package ZeroDLQ --version 0.1.0 --source caminho/para/artefatos
-```
+> **Não use `dotnet add package ZeroDLQ`**, nem com `--source` apontando para um pacote gerado por você: uma restauração em outra máquina procuraria o nome no nuget.org, e enquanto não publicarmos o que estiver lá não é nosso.
 
 ## Começando
 
@@ -144,3 +139,5 @@ cd back/csharp
 dotnet build   # biblioteca, testes e exemplos, nos dois alvos
 dotnet test    # testes, sem rede
 ```
+
+**Verificado:** os testes em .NET 8 e 10, em Linux e Windows, no CI; as oito operações contra uma instância de teste da API (.NET 10, Linux, HTTP local). Não verificado: HTTPS contra um servidor real.

@@ -176,4 +176,4 @@ python -m unittest discover -s tests
 
 Os testes usam um servidor falso em `127.0.0.1`, sem rede externa. Sem Django instalado, os testes dele são pulados.
 
-Testado em Windows com Python 3.11 (Django 5.2) e Python 3.14 (Django 6.1), com o middleware em WSGI e ASGI pelos clientes de teste do Django. Não testado: Linux, macOS, Python 3.12 e 3.13, um servidor de aplicação real, DRF, proxy HTTP e uma API real.
+Testado no CI em Linux com Python 3.11 (Django 5.2) e 3.12, 3.13 e 3.14 (Django 6.1), e antes em Windows com 3.11 e 3.14, com o middleware em WSGI e ASGI pelos clientes de teste do Django. O cliente passou pelas oito operações contra uma instância de teste da API (Python 3.13, Linux, HTTP local). Não testado: macOS, um servidor de aplicação real, DRF, proxy HTTP, o middleware contra a API e HTTPS contra um servidor real.
