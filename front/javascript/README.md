@@ -94,3 +94,5 @@ npm test
 npm run build
 npm run check  # rode build antes
 ```
+
+**Verificado:** build, testes e tipos no CI com Node.js 22.18.0, 24 e 26; o envio pelo `relay.ts` (em Node.js 24) até uma instância de teste da API. Não verificado: nenhum navegador real.

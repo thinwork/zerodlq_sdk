@@ -12,6 +12,7 @@ SDK de **servidor** da API v1 do ZeroDLQ. Uma unit só ([src/ZeroDLQ.pas](src/Ze
 |---|---|
 | Free Pascal 3.2.2, Win64 | Unit, testes e exemplos compilados; testes passando. |
 | Lazarus 4.8 (`lazbuild`), Win64, modo UTF-8 | Testes passando. Nenhuma aplicação com tela (LCL) foi testada. |
+| CI: FPC 3.2.2 do Lazarus 4.0, Win64 | Testes com `fpc` e com `lazbuild` passando; exemplos compilados. |
 | Free Pascal / Lazarus em Win32 | Não testado. |
 | Free Pascal / Lazarus em Linux ou macOS | Não suportado: a unit interrompe a compilação. |
 | Delphi 10.4+, Win32 e Win64 | **Não compilado nem testado.** |

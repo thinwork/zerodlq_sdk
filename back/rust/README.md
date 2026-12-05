@@ -34,7 +34,7 @@ falha.id_origem = Some("execucao-000".into());
 let incluida = api.incluir_falha(&falha)?;
 ```
 
-Os nomes dos campos são os mesmos do contrato (`openapi.yaml`).
+Os nomes dos campos são os mesmos do contrato (`openapi.yaml`). Datas são texto ISO 8601 com fuso. A API aceita no máximo 7 casas na fração de segundo: se a sua biblioteca de datas gera nanossegundos, reduza para microssegundos (isso vale também para o JSON passado à DLL).
 
 | Método | Faz |
 |---|---|
@@ -120,5 +120,9 @@ Os testes não usam rede externa: sobem um servidor falso em `127.0.0.1`.
 | Linux x86_64 | passaram | passou | `libzerodlq.so` por ctypes e pelo exemplo em C |
 | Windows x64, `x86_64-pc-windows-gnu` (compilado no Linux, executado no Windows) | passaram | passou | `zerodlq.dll` por ctypes |
 | Windows x64, `x86_64-pc-windows-msvc` | passaram | passou | `zerodlq.dll` por ctypes e pelo exemplo em C |
+
+O CI repete as linhas Linux e `msvc` (testes, clippy, build e as duas chamadas de fora). O alvo `gnu` não está no CI.
+
+Contra uma instância de teste da API (Linux x86_64, HTTP local), passaram as oito operações pelo crate e pela `libzerodlq.so`. A `zerodlq.dll` no Windows não foi testada contra a API, nem HTTPS contra um servidor real.
 
 Licença: Apache-2.0.

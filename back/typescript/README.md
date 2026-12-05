@@ -129,3 +129,5 @@ npm test       # testes, sem rede
 npm run check  # tipos (inclui testes e exemplos; rode build antes)
 npm run build
 ```
+
+**Verificado:** build, testes e tipos no CI com Node.js 22.18.0, 24 e 26 (Linux); as oito operações contra uma instância de teste da API (Node.js 24, Linux, HTTP local). Não verificado: HTTPS contra um servidor real.

@@ -23,7 +23,7 @@ No seu projeto:
 </dependency>
 ```
 
-> O `pom.xml` ainda **não foi validado com Maven**. O código foi compilado e testado com `javac` e `java` (veja [Desenvolvimento](#desenvolvimento)).
+**Verificado:** `mvn verify` e a compilação dos exemplos em Java 11 e 21 (Temurin, Linux), no CI; as oito operações contra uma instância de teste da API (Java 21, Linux, HTTP local). Não verificado: HTTPS contra um servidor real.
 
 ## Começando
 
@@ -46,7 +46,7 @@ falha.erro_mensagem = "registro não encontrado";
 String guid = zerodlq.incluirFalha(falha).guid;
 ```
 
-Os campos têm os mesmos nomes do contrato (`openapi.yaml`). Campo nulo não é enviado. Datas são texto ISO 8601 com fuso. O cliente pode ser compartilhado entre threads: crie um e reutilize.
+Os campos têm os mesmos nomes do contrato (`openapi.yaml`). Campo nulo não é enviado. Datas são texto ISO 8601 com fuso. A API aceita no máximo 7 casas na fração de segundo, e `Instant.now()` pode ter 9: use `Instant.now().truncatedTo(ChronoUnit.MICROS).toString()`. O cliente pode ser compartilhado entre threads: crie um e reutilize.
 
 | Método | Faz |
 |---|---|

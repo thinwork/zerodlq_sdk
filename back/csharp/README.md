@@ -144,3 +144,5 @@ cd back/csharp
 dotnet build   # biblioteca, testes e exemplos, nos dois alvos
 dotnet test    # testes, sem rede
 ```
+
+**Verificado:** os testes em .NET 8 e 10, em Linux e Windows, no CI; as oito operações contra uma instância de teste da API (.NET 10, Linux, HTTP local). Não verificado: HTTPS contra um servidor real.

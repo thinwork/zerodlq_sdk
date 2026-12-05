@@ -362,3 +362,25 @@ func TestChaveNaoAparece(t *testing.T) {
 		}
 	}
 }
+
+// A API recusa fração de segundo com mais de 7 casas, e time.Now() tem 9 no Linux.
+func TestDatasVaoComMicrossegundos(t *testing.T) {
+	c, chamadas := cliente(t,
+		resposta{201, `{"guid":"` + guid + `","registrado_em":"2000-01-01T00:00:00Z","status":1}`},
+		resposta{200, `{"itens":[],"proximo_cursor":null}`})
+	d := time.Date(2000, 1, 1, 0, 0, 0, 123456789, time.UTC)
+	if _, err := c.IncluirFalha(t.Context(), NovaFalha{TipoOrigem: TipoJob, OcorridoEm: d}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Consultar(t.Context(), FiltrosConsulta{FiltrosComuns: FiltrosComuns{De: d, Ate: d}}); err != nil {
+		t.Fatal(err)
+	}
+	const esperado = "2000-01-01T00:00:00.123456Z"
+	if corpo := (*chamadas)[0].corpo; !strings.Contains(corpo, `"ocorrido_em":"`+esperado+`"`) {
+		t.Errorf("corpo: %s", corpo)
+	}
+	q := (*chamadas)[1].URL.Query()
+	if q.Get("de") != esperado || q.Get("ate") != esperado {
+		t.Errorf("query: %v", q)
+	}
+}

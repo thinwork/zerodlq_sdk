@@ -71,3 +71,5 @@ npm run build
 npm test
 npm run check
 ```
+
+**Verificado:** build, testes e tipos no CI com Node.js 22.22.3, 24.15.0 e 26. Não verificado: uma aplicação Angular em navegador real.
