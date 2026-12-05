@@ -1,0 +1,14 @@
+bin/
+*.exe
+*.test
+*.out
+.env
+.env.*
+# binários de `go build ./exemplos/<nome>` fora do Windows
+/alterar-status
+/batimento
+/capturar-no-job
+/consultar-e-detalhar
+/falhas-agrupadas
+/incluir-falha
+/sistemas
