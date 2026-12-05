@@ -1,0 +1,11 @@
+target/
+*.dll
+*.lib
+*.exp
+*.pdb
+*.obj
+*.exe
+*.dcu
+__pycache__/
+.env
+.env.*
