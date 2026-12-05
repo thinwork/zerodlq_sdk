@@ -74,23 +74,22 @@ sequenceDiagram
 ### Navegador: a chave nunca sai do seu backend
 
 ```mermaid
-flowchart LR
+flowchart TB
     N["Navegador<br/>SDK JavaScript ou Angular"]
     subgraph B["Seu backend"]
-        R["Relay<br/>valida o JWT do usuário<br/>limita tamanho e taxa<br/>copia só campos permitidos"]
+        R["Relay<br/>valida o JWT<br/>limita o envio<br/>filtra os campos"]
     end
     A["API ZeroDLQ v1"]
     N -- "HTTPS + JWT do seu usuário" --> R
     R -- "HTTPS + chave zdlq_" --> A
 ```
 
-O JWT é o do usuário do **seu** aplicativo e é validado pelo **seu** backend. A API v1 usa só a chave `zdlq_`.
+O JWT é o do usuário do **seu** aplicativo e é validado pelo **seu** backend, que também limita tamanho e taxa e copia só os campos permitidos. A API v1 usa só a chave `zdlq_`.
 
 ### Ciclo de vida de uma falha
 
 ```mermaid
 stateDiagram-v2
-    direction LR
     state "1 aberto" as aberto
     state "2 reprocessado" as reprocessado
     state "3 fechado" as fechado
@@ -143,7 +142,10 @@ const { guid } = await zerodlq.incluirFalha({
 });
 
 // depois que o seu sistema reenviar
-await zerodlq.alterarStatus(guid, { status: 2, motivo: "reenviado após correção" });
+await zerodlq.alterarStatus(guid, {
+  status: 2,
+  motivo: "reenviado após correção",
+});
 ```
 
 Outra linguagem? Use a coluna **Começar** da tabela abaixo.
@@ -243,7 +245,7 @@ O que ainda falta. Tudo aqui é **planejado**, sem data.
 
 ## Documentação
 
-| | |
+| Documento | Conteúdo |
 |---|---|
 | [Visão geral](docs/visao-geral.md) | Conceitos e status |
 | [Instalação](docs/instalacao.md) | Passo a passo por linguagem |
