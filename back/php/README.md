@@ -4,7 +4,7 @@ SDK de **servidor** da API v1 do ZeroDLQ. PHP 8.2 ou superior, com as extensões
 
 > A chave dá acesso aos dados do sistema: ela fica no servidor, nunca em HTML ou JavaScript entregue ao navegador.
 
-**O que foi testado:** somente PHP 8.3.33 (Windows, ZTS), com testes sem rede e uma conferência manual contra um servidor HTTP local. Não foi testado em outras versões, em Linux nem contra uma instalação real do ZeroDLQ.
+**O que foi testado:** os testes sem rede em PHP 8.2, 8.3, 8.4 e 8.5 no Linux e em PHP 8.3 no Windows; no Linux, também uma conexão HTTPS contra um servidor de teste local, com certificado não confiável e nome que não confere recusados. Nada foi testado contra uma instalação real do ZeroDLQ.
 
 ## Instalação
 
@@ -17,7 +17,7 @@ O pacote ainda não está publicado no Packagist. Clone este repositório e apon
 }
 ```
 
-O `composer.json` do SDK ainda não foi validado com o Composer. Sem Composer, faça `require` dos quatro arquivos de `src/`, como em [exemplos/_cliente.php](exemplos/_cliente.php).
+O `composer.json` passa em `composer validate --strict`, e a instalação por `path` foi testada com o Composer 2.11.3. Sem Composer, faça `require` dos quatro arquivos de `src/`, como em [exemplos/_cliente.php](exemplos/_cliente.php).
 
 ## Começando
 
@@ -112,7 +112,7 @@ O SDK usa o TLS da biblioteca com que o cURL do seu PHP foi compilado e não fix
 php -r "echo curl_version()['ssl_version'], PHP_EOL;"
 ```
 
-A troca de chaves híbrida X25519MLKEM768 é oferecida por padrão a partir do [OpenSSL 3.5](https://openssl-library.org/news/openssl-3.5-notes/), e só é usada se o servidor também a oferecer. O ambiente de teste deste SDK usa OpenSSL 3.0.21, anterior a essa versão. O comportamento do PHP com OpenSSL 3.5 ou com outras bibliotecas de TLS não foi verificado.
+A troca de chaves híbrida X25519MLKEM768 é oferecida por padrão a partir do [OpenSSL 3.5](https://openssl-library.org/news/openssl-3.5-notes/), e só é usada se o servidor também a oferecer. Verificado no Linux com PHP 8.2 a 8.5, libcurl 8.14.1 e OpenSSL 3.5.9: o SDK conectou a um servidor de teste que só aceitava X25519MLKEM768. O PHP 8.3 para Windows usado nos testes vem com OpenSSL 3.0.21, anterior à 3.5. Outras bibliotecas de TLS não foram verificadas.
 
 ## Exemplos
 
