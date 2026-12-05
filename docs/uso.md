@@ -1,6 +1,6 @@
 # Uso
 
-[Por linguagem](#registrar-uma-falha-por-linguagem) · [Operações](#operações) · [Status](#alterar-o-status) · [Consultas](#consultar) · [Limites](#limites) · [Dado pessoal](#dado-pessoal)
+[Por linguagem](#registrar-uma-falha-por-linguagem) · [Integrações](#integrações-com-frameworks) · [Operações](#operações) · [Status](#alterar-o-status) · [Consultas](#consultar) · [Limites](#limites) · [Dado pessoal](#dado-pessoal)
 
 ## Registrar uma falha por linguagem
 
@@ -208,6 +208,71 @@ export const appConfig: ApplicationConfig = {
 ```
 
 Para mandar o JWT do usuário, veja o [README](../front/angular/README.md#configurar).
+
+## Integrações com frameworks
+
+Trechos mínimos; o que cada uma envia e deixa de enviar está no README da pasta. A mensagem do erro e o stack trace podem conter dado pessoal.
+
+### Laravel
+
+No `.env`, o registro automático vem desligado:
+
+```ini
+ZERODLQ_URL=https://zerodlq.exemplo.invalid
+ZERODLQ_CHAVE=zdlq_xxxxxxxx
+ZERODLQ_REGISTRAR_EXCECOES=true
+ZERODLQ_REGISTRAR_JOBS=true
+```
+
+[README](../back/laravel/README.md)
+
+### FastAPI
+
+```python
+from fastapi import FastAPI
+from zerodlq_fastapi import ZeroDLQMiddleware, criar_cliente
+
+app = FastAPI()
+app.add_middleware(ZeroDLQMiddleware, cliente=criar_cliente())  # por último
+```
+
+[README](../back/fastapi/README.md)
+
+### Spring Boot
+
+```properties
+zerodlq.url=${ZERODLQ_URL}
+zerodlq.chave=${ZERODLQ_CHAVE}
+zerodlq.web.habilitado=true
+zerodlq.kafka.habilitado=true
+```
+
+Quem já tem um error handler do Kafka precisa envolver o próprio recoverer: [README](../back/spring-boot/README.md#kafka).
+
+### NestJS
+
+```ts
+@Module({
+  imports: [ZeroDLQModule.forRoot({ url: process.env.ZERODLQ_URL!, chave: process.env.ZERODLQ_CHAVE! })],
+  providers: [{ provide: APP_FILTER, useClass: ZeroDLQExceptionFilter }], // opcional
+})
+export class AppModule {}
+```
+
+`ZeroDLQModule` e `ZeroDLQExceptionFilter` vêm de `zerodlq-nestjs`. [README](../back/nestjs/README.md)
+
+### Relay Firebase
+
+No navegador, com o SDK de front e o ID token do usuário:
+
+```ts
+const zerodlq = new ZeroDLQNavegador({
+  url: "https://us-central1-SEU-PROJETO.cloudfunctions.net/zerodlqFalhas",
+  cabecalhos: async () => ({ Authorization: `Bearer ${await getAuth().currentUser?.getIdToken()}` }),
+});
+```
+
+[README](../back/firebase/README.md)
 
 ## Operações
 
