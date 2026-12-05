@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml"><img alt="CI na main" src="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+</p>
+
+<p align="center">
   Um produto <a href="https://thinwork.com.br">Thinwork</a> ·
   <a href="https://zerodlq.com">zerodlq.com</a> ·
   <a href="mailto:contato@thinwork.com.br">contato@thinwork.com.br</a>
@@ -35,12 +39,12 @@ Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a doc
 
 | Assunto | Hoje | Próximo passo |
 |---|---|---|
-| API real | **Nada foi testado contra uma instalação real do ZeroDLQ.** Os testes automatizados rodam sem rede externa. | 🔜 Testar os SDKs contra uma instalação |
+| API real | TypeScript, Python, C#, Go, Java, PHP e Rust passaram as oito operações contra uma **instância de teste** da API, por HTTP local, e o envio pelo `relay.ts` chegou a ela. **HTTPS contra um servidor real não foi verificado.** O middleware Django, Free Pascal, Delphi, a DLL no Windows e as integrações com frameworks não foram testados contra a API. | 🔜 Testar com HTTPS e cobrir o restante |
 | Pacotes | Nada publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io) e não há versão com tag. A instalação é a partir deste repositório; a DLL você mesmo compila. Um pacote em registro com nome igual a um destes **não é deste projeto**. | 🔜 Publicar e criar versões |
-| Integração contínua | Não há. | 🔜 Criar |
+| Integração contínua | O [CI](.github/workflows/ci.yml) roda testes sem rede externa dos SDKs e do relay Supabase e ensaia o empacotamento. **Não cobre Laravel, FastAPI, Spring Boot, NestJS, o relay Firebase nem o Delphi**; o alvo `gnu` do Rust também fica fora. | 🔜 Ampliar a cobertura |
 | Delphi | **Não compilado nem executado** (Free Pascal e Lazarus foram). O que esta página diz sobre ele descreve o código. | 🔜 Compilar e testar |
-| Java | Testado com `javac`; o `pom.xml` **não foi validado com Maven**. | 🔜 Validar |
-| Relay Supabase | Regras testadas em Node.js; a Edge Function **não foi executada** no Deno nem no Supabase. | 🔜 Executar |
+| Navegador | JavaScript e Angular **não foram testados em navegador real**. | 🔜 Testar |
+| Relay Supabase | No CI, a entrada passa em `deno check` e roda no Deno com ambiente simulado; **não foi executada** no ambiente local do Supabase nem em um projeto real. | 🔜 Executar |
 | Relay Firebase | Executado no emulador; publicação em projeto real, Secret Manager, ID token de produção e App Check real **não verificados**. | 🔜 Verificar |
 | Laravel | Testado no Linux; Windows, Octane, Horizon e filas em Redis ou SQS **não testados**. | 🔜 Testar |
 | FastAPI | Testado no Windows; Linux, macOS, Python 3.12 e 3.13 e vários workers **não testados**. | 🔜 Testar |
@@ -116,7 +120,7 @@ stateDiagram-v2
 
 ## Começo rápido
 
-TypeScript e Node.js 18 ou superior. Gere o pacote a partir do repositório:
+TypeScript e Node.js 22.18 ou superior. Gere o pacote a partir do repositório:
 
 ```sh
 git clone https://github.com/thinwrok/zerodlq_sdk.git
@@ -165,12 +169,12 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 
 | SDK | Requisito | Dependências de produção | Situação | Começar |
 |---|---|---|---|---|
-| [TypeScript / Node.js](back/typescript/) | Node.js 18+ | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#typescript-e-nodejs) · [usar](docs/uso.md#typescript-e-nodejs) |
+| [TypeScript / Node.js](back/typescript/) | Node.js 22.18+ | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#typescript-e-nodejs) · [usar](docs/uso.md#typescript-e-nodejs) |
 | [Python e Django](back/python/) | Python 3.11+, Django 5.2+ opcional | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#python) · [usar](docs/uso.md#python) |
 | [C# / .NET](back/csharp/) | .NET 8 ou 10 ¹ | nenhuma | ✅ testes passando nos dois alvos | [instalar](docs/instalacao.md#c-e-net) · [usar](docs/uso.md#c-e-net) |
 | [Go](back/go/) | Go 1.24+ | nenhuma | ✅ testes passando · sem versão com tag | [instalar](docs/instalacao.md#go) · [usar](docs/uso.md#go) |
 | [PHP](back/php/) | PHP 8.2+ com `curl` e `json` | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#php) · [usar](docs/uso.md#php) |
-| [Java](back/java/) | Java 11+ | Gson | ⚠️ testado com `javac` · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#java) · [usar](docs/uso.md#java) |
+| [Java](back/java/) | Java 11+ | Gson | ✅ testes passando em Java 11 e 21, com Maven | [instalar](docs/instalacao.md#java) · [usar](docs/uso.md#java) |
 | [Rust](back/rust/) | testado com Rust 1.100.1 | ureq, rustls, aws-lc-rs, serde, serde_json | ✅ testes passando em Linux e Windows (MSVC e GNU) | [instalar](docs/instalacao.md#rust) · [usar](docs/uso.md#rust) |
 | [`zerodlq.dll`](back/rust/) (interface C) | Windows x64 | gerada do SDK Rust | ✅ chamada testada no Windows (MSVC e GNU) · você compila | [instalar](docs/instalacao.md#zerodlqdll) |
 | [Free Pascal e Lazarus](back/delphi/) | FPC 3.2.2, Windows | nenhuma | ✅ testes passando em Win64 | [instalar](docs/instalacao.md#delphi-free-pascal-e-lazarus) · [usar](docs/uso.md#delphi-free-pascal-e-lazarus) |
@@ -180,14 +184,14 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 
 ### Integrações com frameworks
 
-Camadas sobre os SDKs de servidor. Por padrão, nenhuma envia corpo, cabeçalhos nem usuário; **a mensagem do erro e o stack trace podem conter dado pessoal**, e a API não os mascara. O Django já vem no SDK Python.
+Camadas sobre os SDKs de servidor. Por padrão, nenhuma envia corpo, cabeçalhos nem usuário; **a mensagem do erro e o stack trace podem conter dado pessoal**, e a API não os mascara. O Django já vem no SDK Python. **O CI ainda não cobre estas quatro integrações nem o relay Firebase**; os testes citados são os que cada README declara.
 
 | Integração | Requisito | O que registra | Situação | Começar |
 |---|---|---|---|---|
 | [Laravel](back/laravel/) | Laravel 12 ou 13, PHP 8.2+ (o 13 exige 8.3) | exceções reportadas e jobs que falharam (desligado por padrão) | ✅ testes no Linux · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#laravel) · [usar](docs/uso.md#laravel) |
 | [FastAPI](back/fastapi/) | Python 3.11+, FastAPI 0.115+ | exceção não tratada da requisição | ✅ testes no Windows · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#fastapi) · [usar](docs/uso.md#fastapi) |
 | [Spring Boot](back/spring-boot/) | Spring Boot 3.5 ² ou 4.2, Java 17+ | exceção web não tratada e registro Kafka com tentativas esgotadas (desligado por padrão) | ✅ testes no JDK 17 · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#spring-boot) · [usar](docs/uso.md#spring-boot) |
-| [NestJS](back/nestjs/) | NestJS 11 ou 12, Node.js 22.12+ | exceções que viram 5xx, por um filtro opcional | ✅ testes com Express e Fastify · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#nestjs) · [usar](docs/uso.md#nestjs) |
+| [NestJS](back/nestjs/) | NestJS 11 ou 12, Node.js 22.12+ (o SDK TypeScript pede 22.18+) | exceções que viram 5xx, por um filtro opcional | ✅ testes com Express e Fastify · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#nestjs) · [usar](docs/uso.md#nestjs) |
 
 ² Segundo o README da pasta, o suporte de código aberto da linha 3.5 terminou em 30/06/2026.
 
@@ -197,7 +201,7 @@ Camadas sobre os SDKs de servidor. Por padrão, nenhuma envia corpo, cabeçalhos
 |---|---|---|---|---|
 | [JavaScript / TypeScript](front/javascript/) | `fetch` e `AbortSignal.timeout` | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#javascript-no-navegador) · [usar](docs/uso.md#javascript-no-navegador) |
 | [Angular](front/angular/) | Angular 22 | `@angular/core` e o SDK JavaScript | ✅ testes passando | [instalar](docs/instalacao.md#angular) · [usar](docs/uso.md#angular) |
-| [Relay Supabase](front/javascript/exemplos/supabase/) (exemplo) | Supabase Edge Functions | `@supabase/server` | ⚠️ regras testadas em Node.js · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#relay-supabase) |
+| [Relay Supabase](front/javascript/exemplos/supabase/) (exemplo) | Supabase Edge Functions | `@supabase/server` | ⚠️ testado em Node.js e no Deno simulado · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#relay-supabase) |
 | [Relay Firebase](back/firebase/) | Cloud Functions (2ª geração), Node.js 22 | `firebase-admin`, `firebase-functions` e o SDK TypeScript | ⚠️ executado no emulador · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#relay-firebase) · [usar](docs/uso.md#relay-firebase) |
 
 "Testes passando" quer dizer testes sem rede externa ([estado](#estado-e-roteiro)). Onde e quantos: [docs/metricas.md](docs/metricas.md).
@@ -260,7 +264,7 @@ const autenticado = withSupabase({ auth: "user", cors: "disabled" }, async (req,
 });
 ```
 
-A função **não foi executada** no Deno nem no Supabase. [README](front/javascript/exemplos/supabase/README.md).
+A função roda no CI com Deno e ambiente simulado; **não foi executada** no Supabase. [README](front/javascript/exemplos/supabase/README.md).
 </details>
 
 <details>
@@ -336,10 +340,10 @@ JWT e troca de chaves híbrida do TLS (X25519MLKEM768): [Autenticação](#autent
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/numeros-escuro.svg">
-  <img alt="10 SDKs, 4 integrações com frameworks, 7 operações na API, 5 tipos de origem, 4 status no ciclo, 125 testes executados" src="docs/img/numeros-claro.svg" width="100%">
+  <img alt="10 SDKs, 4 integrações com frameworks, 7 operações na API, 5 tipos de origem, 4 status no ciclo, 127 testes executados" src="docs/img/numeros-claro.svg" width="100%">
 </picture>
 
-<sub>* 125 testes de TypeScript, Python, C#, Go, PHP, JavaScript e Angular, executados em 05/12/2026 no Windows 11. Java, Rust, Free Pascal, Delphi e as integrações não entram na soma. Delphi conta como um dos 10 SDKs (pasta `back/delphi`; veja o [estado](#estado-e-roteiro)). <a href="docs/metricas.md">Como cada número foi contado</a>.</sub>
+<sub>* 127 testes de TypeScript, Python, C#, Go, PHP, JavaScript e Angular, executados em 05/12/2026 no Windows 11. Java, Rust, Free Pascal, Delphi e as integrações não entram na soma. Delphi conta como um dos 10 SDKs (pasta `back/delphi`; veja o [estado](#estado-e-roteiro)). <a href="docs/metricas.md">Como cada número foi contado</a>.</sub>
 
 | Limite do contrato | Valor |
 |---|---|

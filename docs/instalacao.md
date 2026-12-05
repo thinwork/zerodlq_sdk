@@ -34,7 +34,7 @@ $env:ZERODLQ_CHAVE = "zdlq_xxxxxxxx..."
 
 ## TypeScript e Node.js
 
-Node.js 18 ou superior. O pacote é ESM.
+Node.js 22.18 ou superior. O pacote é ESM.
 
 ```sh
 cd back/typescript
@@ -64,18 +64,13 @@ pip install "./back/python[django]"  # cliente + Django 5.2 ou superior
 
 ## C# e .NET
 
-Alvos `net8.0` e `net10.0`. O suporte da Microsoft ao .NET 8 terminou em 10/11/2026.
+Alvos `net8.0` e `net10.0`. O suporte da Microsoft ao .NET 8 terminou em 10/11/2026. No seu projeto, referencie o projeto do clone:
 
 ```sh
-cd back/csharp
-dotnet pack src/ZeroDLQ -c Release -o artefatos
+dotnet add reference caminho/para/zerodlq_sdk/back/csharp/src/ZeroDLQ/ZeroDLQ.csproj
 ```
 
-No seu projeto:
-
-```sh
-dotnet add package ZeroDLQ --version 0.1.0 --source caminho/para/artefatos
-```
+> **Não use `dotnet add package ZeroDLQ`**, nem com `--source` apontando para um pacote gerado por você: uma restauração em outra máquina procuraria o nome no nuget.org, e o que estiver lá não é deste projeto.
 
 [README](../back/csharp/README.md) · [exemplo de uso](uso.md#c-e-net)
 
@@ -127,7 +122,7 @@ No seu projeto:
 </dependency>
 ```
 
-> O `pom.xml` ainda **não foi validado com Maven**. O código foi compilado e testado com `javac`; o caminho sem Maven está no [README](../back/java/README.md#desenvolvimento).
+O `mvn verify` roda no CI com Java 11 e 21. Sem Maven, veja o [README](../back/java/README.md#desenvolvimento).
 
 [README](../back/java/README.md) · [exemplo de uso](uso.md#java)
 
@@ -180,6 +175,8 @@ No seu projeto:
 npm install caminho/para/zerodlq-web-0.1.0.tgz
 ```
 
+> **Nunca instale `zerodlq-web` pelo nome** (`npm install zerodlq-web`): o que estiver no registro com esse nome não é deste projeto.
+
 Você também precisa de um endpoint no seu backend: veja [o que o relay precisa fazer](../front/javascript/README.md#o-que-o-seu-backend-relay-precisa-fazer).
 
 [README](../front/javascript/README.md) · [exemplo de uso](uso.md#javascript-no-navegador)
@@ -195,17 +192,19 @@ cd ../angular
 npm install && npm run build && npm pack
 ```
 
-No seu projeto, instale **os dois no mesmo comando**, para o npm não procurar `zerodlq-web` no registro:
+No seu projeto, instale **os dois no mesmo comando**:
 
 ```sh
 npm install caminho/para/zerodlq-web-0.1.0.tgz caminho/para/zerodlq-angular-0.1.0.tgz
 ```
 
+**Nunca instale `zerodlq-web` ou `zerodlq-angular` pelo nome.**
+
 [README](../front/angular/README.md) · [exemplo de uso](uso.md#angular)
 
 ## Relay Supabase
 
-> A Edge Function **não foi executada** no Deno, no ambiente local do Supabase nem em um projeto real. Teste no seu projeto antes de usar.
+> No CI, a Edge Function roda no Deno com ambiente simulado. Ela **não foi executada** no ambiente local do Supabase nem em um projeto real. Teste no seu projeto antes de usar.
 
 ```sh
 cp -r front/javascript/exemplos/supabase/functions/zerodlq-falhas SEU_PROJETO/supabase/functions/

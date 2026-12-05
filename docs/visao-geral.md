@@ -31,20 +31,20 @@ Os status 3 e 4 são finais.
 | C# / .NET | [back/csharp](../back/csharp/) | Testes passando |
 | Go | [back/go](../back/go/) | Testes passando, sem versão com tag |
 | PHP | [back/php](../back/php/) | Testes passando |
-| Java | [back/java](../back/java/) | Testado com `javac`; `pom.xml` não validado com Maven |
+| Java | [back/java](../back/java/) | Testes passando com Maven (Java 11 e 21) |
 | Rust e `zerodlq.dll` | [back/rust](../back/rust/) | Testado em Linux e Windows x64 (MSVC e GNU) |
 | Free Pascal e Lazarus | [back/delphi](../back/delphi/) | Testes passando em Win64 |
 | Delphi | [back/delphi](../back/delphi/) | **Não compilado nem testado** |
 | JavaScript no navegador | [front/javascript](../front/javascript/) | Testes passando |
 | Angular | [front/angular](../front/angular/) | Testes passando |
-| Relay Supabase (exemplo) | [front/javascript/exemplos/supabase](../front/javascript/exemplos/supabase/) | Edge Function não executada |
+| Relay Supabase (exemplo) | [front/javascript/exemplos/supabase](../front/javascript/exemplos/supabase/) | Testado no Deno com ambiente simulado; não executado no Supabase |
 | Laravel | [back/laravel](../back/laravel/) | Testes no Linux; não testado no Windows |
 | FastAPI | [back/fastapi](../back/fastapi/) | Testes no Windows; não testado no Linux |
 | Spring Boot | [back/spring-boot](../back/spring-boot/) | Testes no JDK 17; sem broker Kafka real |
 | NestJS | [back/nestjs](../back/nestjs/) | Testes com Express e Fastify |
 | Relay Firebase | [back/firebase](../back/firebase/) | Executado no emulador |
 
-Nenhum pacote está publicado em registro e nada foi testado contra uma instalação real do ZeroDLQ.
+Nenhum pacote está publicado em registro e HTTPS contra um servidor real não foi verificado: veja [Estado e roteiro](../README.md#estado-e-roteiro).
 
 ## Próximos passos
 
