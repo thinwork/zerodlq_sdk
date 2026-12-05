@@ -160,6 +160,18 @@ class Middleware(unittest.TestCase):
         http.get("/marca-caminho")
         self.assertEqual(self.enviado()["origem"], "GET (rota desconhecida)")
 
+    def test_estrutura_interna_do_fastapi_diferente_nao_impede_o_registro(self):
+        async def quebrar(scope, receive, send):
+            scope["fastapi"] = object()
+            raise RuntimeError("falha de exemplo")
+
+        cliente = ZeroDLQ(url=self.falso.url, chave=CHAVE)
+        http = TestClient(ZeroDLQMiddleware(quebrar, cliente=cliente), raise_server_exceptions=False)
+        self.falso.respostas.append((201, {}))
+        with self.assertNoLogs("zerodlq"):
+            http.get("/x")
+            self.assertEqual(self.enviado()["origem"], "GET (rota desconhecida)")
+
     def test_erro_de_validacao_nao_leva_os_valores(self):
         http = self.http()
         casos = {

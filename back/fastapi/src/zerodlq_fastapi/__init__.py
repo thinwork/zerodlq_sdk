@@ -125,7 +125,9 @@ class ZeroDLQMiddleware:
 def _rota(scope) -> str:
     """O modelo da rota (`/pedidos/{id}`), nunca o caminho preenchido: ele pode ter dado pessoal."""
     # FastAPI recente: em router incluído, só o contexto efetivo traz o modelo com o prefixo.
-    contexto = (scope.get("fastapi") or {}).get("effective_route_context")
+    # Estrutura privada: se mudar de forma, cai em scope["route"] sem deixar de registrar.
+    interno = scope.get("fastapi")
+    contexto = interno.get("effective_route_context") if isinstance(interno, dict) else None
     for objeto in (contexto, scope.get("route")):
         modelo = getattr(objeto, "path_format", None) or getattr(objeto, "path", None)
         if modelo:

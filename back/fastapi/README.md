@@ -50,7 +50,7 @@ Por padrão **não são enviados** corpo, cabeçalhos, query string nem usuário
 
 > **Atenção a dado pessoal:** a mensagem da exceção e o stack trace vão como estão e a API não os mascara. Uma mensagem de erro pode citar valores da requisição ou do banco. Mascare em `antes_de_enviar`.
 
-A exceção é o erro de validação (`ValidationError` do Pydantic e os do FastAPI, como `ResponseValidationError`), cuja mensagem repete os valores validados: nesse caso vão só os tipos de erro e os quadros do stack trace. Se ele aparece apenas na cadeia de causas, a mensagem inteira é omitida.
+Exceção: erro de validação (`ValidationError` do Pydantic e os do FastAPI, como `ResponseValidationError`), cuja mensagem repete os valores validados: nesse caso vão só os tipos de erro e os quadros do stack trace. Se ele aparece apenas na cadeia de causas, a mensagem inteira é omitida.
 
 `antes_de_enviar` recebe `(falha, request)` e devolve a falha, alterada ou não, ou `None` para não registrar. Se a função lançar erro, nada é enviado. Ela roda **no loop de eventos**: não faça E/S nela. O corpo da requisição não está disponível ali.
 
@@ -87,7 +87,7 @@ As regras são as do [SDK Python](../python/README.md#segurança-de-transporte),
 
 ## Versões
 
-Suportado: Python 3.11 ou superior e FastAPI 0.115 ou superior.
+Suportado: Python 3.11 ou superior e FastAPI 0.115 ou superior, com Pydantic 2.
 
 Testado em 05/12/2026, no Windows, com o `TestClient`:
 
