@@ -1,8 +1,232 @@
 # Uso
 
-Exemplos em TypeScript. Os nomes dos campos são os mesmos em todas as linguagens.
+[Por linguagem](#registrar-uma-falha-por-linguagem) · [Operações](#operações) · [Status](#alterar-o-status) · [Consultas](#consultar) · [Limites](#limites) · [Dado pessoal](#dado-pessoal)
 
-## Registrar uma falha
+## Registrar uma falha por linguagem
+
+Todos usam os mesmos nomes de campo do contrato, na grafia de cada linguagem. Os trechos supõem `ZERODLQ_URL` e `ZERODLQ_CHAVE` no ambiente (veja [instalação](instalacao.md#configuração)).
+
+### TypeScript e Node.js
+
+```ts
+import { ZeroDLQ } from "zerodlq";
+
+const zerodlq = new ZeroDLQ({
+  url: process.env.ZERODLQ_URL!,
+  chave: process.env.ZERODLQ_CHAVE!,
+});
+
+const { guid } = await zerodlq.incluirFalha({
+  tipo_origem: "job",
+  origem: "job-exemplo",
+  id_origem: "execucao-000",
+  mensagem: "linha 1",
+  erro_mensagem: "registro não encontrado",
+});
+```
+
+### Python
+
+```python
+import os
+from zerodlq import ZeroDLQ
+
+zerodlq = ZeroDLQ(url=os.environ["ZERODLQ_URL"], chave=os.environ["ZERODLQ_CHAVE"])
+
+guid = zerodlq.incluir_falha({
+    "tipo_origem": "job",
+    "origem": "job-exemplo",
+    "id_origem": "execucao-000",
+    "mensagem": "linha 1",
+    "erro_mensagem": "registro não encontrado",
+})["guid"]
+```
+
+Com Django há um middleware que registra exceções não tratadas: [README](../back/python/README.md#django).
+
+### C# e .NET
+
+```csharp
+using ZeroDLQ;
+
+using var zerodlq = new ZeroDLQClient(
+    url: Environment.GetEnvironmentVariable("ZERODLQ_URL")!,
+    chave: Environment.GetEnvironmentVariable("ZERODLQ_CHAVE")!);
+
+var incluida = await zerodlq.IncluirFalhaAsync(new NovaFalha
+{
+    TipoOrigem = TipoOrigem.Job,
+    Origem = "job-exemplo",
+    IdOrigem = "execucao-000",
+    Mensagem = "linha 1",
+    ErroMensagem = "registro não encontrado",
+});
+```
+
+### Go
+
+```go
+import zerodlq "github.com/thinwrok/zerodlq_sdk/back/go"
+
+cliente, err := zerodlq.Novo(zerodlq.Opcoes{
+	URL:   os.Getenv("ZERODLQ_URL"),
+	Chave: os.Getenv("ZERODLQ_CHAVE"),
+})
+if err != nil {
+	log.Fatal(err)
+}
+
+falha, err := cliente.IncluirFalha(ctx, zerodlq.NovaFalha{
+	TipoOrigem:   zerodlq.TipoJob,
+	Origem:       "job-exemplo",
+	IDOrigem:     "execucao-000",
+	Mensagem:     "linha 1",
+	ErroMensagem: "registro não encontrado",
+})
+```
+
+### PHP
+
+```php
+use ZeroDLQ\ZeroDLQ;
+
+require 'vendor/autoload.php';
+
+$zerodlq = new ZeroDLQ(getenv('ZERODLQ_URL'), getenv('ZERODLQ_CHAVE'));
+
+$falha = $zerodlq->incluirFalha([
+    'tipo_origem' => 'job',
+    'origem' => 'job-exemplo',
+    'id_origem' => 'execucao-000',
+    'mensagem' => 'linha 1',
+    'erro_mensagem' => 'registro não encontrado',
+]);
+```
+
+### Java
+
+```java
+import br.com.thinwork.zerodlq.NovaFalha;
+import br.com.thinwork.zerodlq.TipoOrigem;
+import br.com.thinwork.zerodlq.ZeroDLQ;
+
+ZeroDLQ zerodlq = new ZeroDLQ(
+        System.getenv("ZERODLQ_URL"),
+        System.getenv("ZERODLQ_CHAVE"));
+
+NovaFalha falha = new NovaFalha();
+falha.tipo_origem = TipoOrigem.JOB;
+falha.origem = "job-exemplo";
+falha.id_origem = "execucao-000";
+falha.mensagem = "linha 1";
+falha.erro_mensagem = "registro não encontrado";
+
+String guid = zerodlq.incluirFalha(falha).guid;
+```
+
+### Rust
+
+```rust
+use zerodlq::{NovaFalha, TipoOrigem, ZeroDLQ};
+
+let api = ZeroDLQ::new(&std::env::var("ZERODLQ_URL")?, &std::env::var("ZERODLQ_CHAVE")?)?;
+
+let mut falha = NovaFalha::new(TipoOrigem::Job, "job-exemplo", "linha 1", "registro não encontrado");
+falha.id_origem = Some("execucao-000".into());
+let incluida = api.incluir_falha(&falha)?;
+```
+
+### Delphi, Free Pascal e Lazarus
+
+> O caminho do Delphi **não foi compilado**. O trecho abaixo é o de Delphi; para Free Pascal e Lazarus, que usam `fpjson`, veja o [README](../back/delphi/README.md#free-pascal).
+
+```pascal
+uses
+  System.SysUtils, System.JSON, ZeroDLQ;
+
+var
+  Api: TZeroDLQ;
+  Falha, Resposta: TJSONObject;
+begin
+  Api := TZeroDLQ.Create(
+    GetEnvironmentVariable('ZERODLQ_URL'),
+    GetEnvironmentVariable('ZERODLQ_CHAVE'));
+  Falha := TJSONObject.Create;
+  try
+    Falha.AddPair('tipo_origem', 'job');
+    Falha.AddPair('origem', 'job-exemplo');
+    Falha.AddPair('id_origem', 'execucao-000');
+    Falha.AddPair('mensagem', 'linha 1');
+    Falha.AddPair('erro_mensagem', 'registro não encontrado');
+
+    Resposta := Api.IncluirFalha(Falha);
+    try
+      Writeln(Resposta.Values['guid'].Value);
+    finally
+      Resposta.Free;
+    end;
+  finally
+    Falha.Free;
+    Api.Free;
+  end;
+end.
+```
+
+### JavaScript no navegador
+
+Sem chave: a falha vai para o seu backend.
+
+```ts
+import { ZeroDLQNavegador } from "zerodlq-web";
+
+const zerodlq = new ZeroDLQNavegador({
+  url: "/api/falhas", // endpoint do SEU backend
+  cabecalhos: async () => ({ Authorization: `Bearer ${await tokenDoUsuario()}` }),
+});
+
+await zerodlq.enviar({ mensagem: "pedido 000", erro_mensagem: "serviço indisponível" });
+```
+
+`enviar` nunca rejeita: devolve `true` ou `false`.
+
+### Angular
+
+```ts
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from "@angular/core";
+import { provideZeroDLQ, provideZeroDLQErrorHandler } from "zerodlq-angular";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZeroDLQ({ url: "/api/falhas" }),
+    provideZeroDLQErrorHandler((erro) => ({
+      mensagem: "erro não tratado na tela",
+      erro_mensagem: erro instanceof Error ? erro.message : String(erro),
+    })),
+  ],
+};
+```
+
+Para mandar o JWT do usuário, veja o [README](../front/angular/README.md#configurar).
+
+## Operações
+
+| Operação | TypeScript, Java | Python, PHP ¹ | C# | Go, Delphi e Pascal | Rust |
+|---|---|---|---|---|---|
+| Incluir | `incluirFalha` | `incluir_falha` · `incluirFalha` | `IncluirFalhaAsync` | `IncluirFalha` | `incluir_falha` |
+| Alterar status | `alterarStatus` | `alterar_status` · `alterarStatus` | `AlterarStatusAsync` | `AlterarStatus` | `alterar_status` |
+| Consultar uma página | `consultar` | `consultar` | `ConsultarAsync` | `Consultar` | `consultar` |
+| Todas as páginas | `consultarTodas` | `consultar_todas` · `consultarTodas` | `ConsultarTodasAsync` | `ConsultarTodas` | `consultar_todas` |
+| Detalhe | `detalhe` | `detalhe` | `DetalheAsync` | `Detalhe` | `detalhe` |
+| Agrupadas | `agrupadas` | `agrupadas` | `AgrupadasAsync` | `Agrupadas` | `agrupadas` |
+| Batimento | `batimento` | `batimento` | `BatimentoAsync` | `Batimento` | `batimento` |
+| Sistemas | `sistemas` | `sistemas` | `SistemasAsync` | `Sistemas` | `sistemas` |
+
+¹ Onde há dois nomes, o primeiro é do Python e o segundo do PHP.
+
+"Todas as páginas" é o SDK percorrendo o cursor; as demais correspondem às sete operações da API. Os exemplos a seguir são em TypeScript.
+
+## Campos por tipo de origem
 
 ```ts
 const { guid } = await zerodlq.incluirFalha({
