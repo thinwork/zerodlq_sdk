@@ -1,0 +1,17 @@
+[package]
+name = "zerodlq-ffi"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "zerodlq.dll: interface C do cliente ZeroDLQ."
+publish = false
+
+[lib]
+name = "zerodlq"
+crate-type = ["cdylib"]
+doc = false
+
+[dependencies]
+cliente = { package = "zerodlq", path = ".." }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
