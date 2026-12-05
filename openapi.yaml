@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  title: ZeroDLQ API
+  version: "1"
+  description: |
+    Registro e acompanhamento de falhas de integração (dead letter queue).
+    A API registra e acompanha; quem reprocessa é o sistema de origem.
+
+    - Corpo e resposta em JSON UTF-8.
+    - Datas em ISO 8601 com fuso (`2000-01-01T12:00:00Z`).
+    - Campo desconhecido no corpo é rejeitado com 400.
+    - Textos não podem conter o caractere nulo (`\u0000`).
+    - Corpo de requisição de até 1 MB.
+
+    Dado pessoal: a instalação pode mascarar (valor `***`) campos sensíveis de nome
+    conhecido em `mensagem` JSON ou XML e em `headers`. Texto livre, base64,
+    `erro_mensagem` e `stack_trace` não são mascarados. Mascare antes de enviar.
+    Quando o mascaramento não consegue interpretar o conteúdo (por exemplo, texto
+    iniciado por `<` que não é XML válido), `mensagem` inteira é gravada como `***`.
+
+servers:
+  - url: https://{host}
+    variables:
+      host:
+        default: zerodlq.exemplo.invalid
+        description: Endereço da sua instalação do ZeroDLQ.
+
+security:
+  - chave: []
+
+paths:
+  /v1/mensagens:
+    post:
+      operationId: incluirFalha
+      summary: Incluir uma falha
+      description: |
+        A inclusão não é idempotente: reenviar após um timeout cria um segundo registro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NovaFalha" }
+      responses:
+        "201":
+          description: Registrada.
+          headers:
+            Location:
+              schema: { type: string }
+              description: /v1/mensagens/{guid}
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FalhaIncluida" }
+        "400": { $ref: "#/components/responses/Validacao" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "413": { $ref: "#/components/responses/MuitoGrande" }
+        "415": { $ref: "#/components/responses/TipoNaoSuportado" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+    get:
+      operationId: consultar
+      summary: Consultar por período
+      description: |
+        Ordem: `registrado_em` decrescente, depois `guid`. Paginação por cursor, sem
+        contagem total. Os itens vêm sem `mensagem`, `headers` e `stack_trace`.
+      parameters:
+        - $ref: "#/components/parameters/De"
+        - $ref: "#/components/parameters/Ate"
+        - $ref: "#/components/parameters/FiltroStatus"
+        - $ref: "#/components/parameters/FiltroTipoOrigem"
+        - $ref: "#/components/parameters/FiltroSistema"
+        - { name: origem, in: query, schema: { type: string }, description: Igualdade exata. }
+        - { name: grupo, in: query, schema: { type: string }, description: Igualdade exata. }
+        - { name: erro_classe, in: query, schema: { type: string }, description: Igualdade exata. }
+        - { name: id_origem, in: query, schema: { type: string }, description: Igualdade exata. }
+        - { name: correlation_id, in: query, schema: { type: string }, description: Igualdade exata. }
+        - name: assinatura
+          in: query
+          schema: { type: string }
+          description: Valor hexadecimal como vem no item. Lista os casos iguais.
+        - $ref: "#/components/parameters/Limite"
+        - name: cursor
+          in: query
+          schema: { type: string }
+          description: Valor de `proximo_cursor` da página anterior, com os demais parâmetros iguais.
+      responses:
+        "200":
+          description: Página de resultados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itens, proximo_cursor]
+                properties:
+                  itens:
+                    type: array
+                    items: { $ref: "#/components/schemas/Falha" }
+                  proximo_cursor:
+                    type: [string, "null"]
+                    description: "`null` na última página."
+        "400": { $ref: "#/components/responses/Validacao" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+
+  /v1/mensagens/{guid}:
+    get:
+      operationId: detalhe
+      summary: Detalhe de uma falha
+      parameters:
+        - $ref: "#/components/parameters/Guid"
+      responses:
+        "200":
+          description: Falha com payload e histórico.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FalhaDetalhe" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/NaoEncontrada" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+
+  /v1/mensagens/{guid}/status:
+    patch:
+      operationId: alterarStatus
+      summary: Alterar somente o status
+      description: |
+        Status: 1 aberto, 2 reprocessado (houve reenvio), 3 fechado (operação de
+        negócio confirmada), 4 cancelado (decidiu-se não tratar).
+
+        Transições permitidas: 1 → 2, 3, 4 e 2 → 1, 3, 4. Os status 3 e 4 são
+        finais. Pedir o status atual também é 409.
+      parameters:
+        - $ref: "#/components/parameters/Guid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MudancaStatus" }
+      responses:
+        "200":
+          description: Status alterado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusAlterado" }
+        "400": { $ref: "#/components/responses/Validacao" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/NaoEncontrada" }
+        "409": { $ref: "#/components/responses/TransicaoInvalida" }
+        "415": { $ref: "#/components/responses/TipoNaoSuportado" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+
+  /v1/falhas-agrupadas:
+    get:
+      operationId: agrupadas
+      summary: Falhas agrupadas por causa
+      description: Os grupos com mais ocorrências no período, por `total` decrescente. Sem cursor.
+      parameters:
+        - $ref: "#/components/parameters/De"
+        - $ref: "#/components/parameters/Ate"
+        - $ref: "#/components/parameters/FiltroStatus"
+        - $ref: "#/components/parameters/FiltroTipoOrigem"
+        - $ref: "#/components/parameters/FiltroSistema"
+        - $ref: "#/components/parameters/Limite"
+      responses:
+        "200":
+          description: Grupos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [grupos]
+                properties:
+                  grupos:
+                    type: array
+                    items: { $ref: "#/components/schemas/Grupo" }
+        "400": { $ref: "#/components/responses/Validacao" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+
+  /v1/batimento:
+    post:
+      operationId: batimento
+      summary: Avisar que o sistema está vivo
+      description: |
+        Corpo vazio. Recomendação: a cada 5 minutos, do mesmo processo que registra as
+        falhas. Prova que o processo alcança a API, não que a captura de falhas funciona.
+      responses:
+        "204": { description: Recebido. }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+
+  /v1/sistemas:
+    get:
+      operationId: sistemas
+      summary: Sistemas e último contato
+      description: |
+        Chave de sistema recebe só a própria linha. Qualquer chamada autenticada conta
+        como contato, não só o batimento.
+      responses:
+        "200":
+          description: Sistemas com chave ativa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sistemas]
+                properties:
+                  sistemas:
+                    type: array
+                    items: { $ref: "#/components/schemas/Sistema" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/Indisponivel" }
+
+components:
+  securitySchemes:
+    chave:
+      type: http
+      scheme: bearer
+      description: |
+        `Authorization: Bearer zdlq_xxxxxxxx...`. A chave identifica o sistema: ela
+        inclui, consulta e altera apenas os dados dele. A chave do painel enxerga todos
+        os sistemas. Nunca coloque a chave em código de navegador ou aplicativo.
+
+  parameters:
+    Guid:
+      name: guid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    De:
+      name: de
+      in: query
+      required: true
+      schema: { type: string, format: date-time }
+      description: Início, inclusivo, sobre `registrado_em`.
+    Ate:
+      name: ate
+      in: query
+      required: true
+      schema: { type: string, format: date-time }
+      description: Fim, exclusivo. Maior que `de`, janela de até 31 dias.
+    FiltroStatus:
+      name: status
+      in: query
+      style: form
+      explode: false
+      schema:
+        type: array
+        items: { $ref: "#/components/schemas/Status" }
+      description: Um ou mais, separados por vírgula (`status=1,2`).
+    FiltroTipoOrigem:
+      name: tipo_origem
+      in: query
+      schema: { $ref: "#/components/schemas/TipoOrigem" }
+    FiltroSistema:
+      name: sistema
+      in: query
+      schema: { type: string }
+      description: Só vale para a chave do painel; chave de sistema o ignora.
+    Limite:
+      name: limite
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+
+  responses:
+    Validacao:
+      description: "`validacao`: campo faltando, tipo errado, valor fora do domínio, campo proibido ou JSON malformado."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    NaoAutenticado:
+      description: "`nao_autenticado`: sem cabeçalho, chave desconhecida ou revogada."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    NaoEncontrada:
+      description: "`nao_encontrada`: GUID inexistente, removido pela retenção ou de outro sistema."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    TransicaoInvalida:
+      description: "`transicao_invalida`: mudança de status não permitida."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    MuitoGrande:
+      description: "`muito_grande`: corpo acima de 1 MB ou campo acima do limite. Nada é truncado."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    TipoNaoSuportado:
+      description: "`tipo_nao_suportado`: `Content-Type` diferente de `application/json`."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    Interno:
+      description: "`interno`: qualquer outro erro. A resposta não traz payload nem stack."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    Indisponivel:
+      description: "`indisponivel`: serviço temporariamente indisponível."
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+
+  schemas:
+    Erro:
+      type: object
+      required: [erro, mensagem]
+      properties:
+        erro:
+          type: string
+          enum:
+            - validacao
+            - nao_autenticado
+            - nao_encontrada
+            - transicao_invalida
+            - muito_grande
+            - tipo_nao_suportado
+            - indisponivel
+            - interno
+        mensagem: { type: string }
+        campos:
+          type: array
+          items:
+            type: object
+            properties:
+              campo: { type: string }
+              problema: { type: string }
+
+    TipoOrigem:
+      type: string
+      enum: [kafka, mensageria, api, sql, job]
+      description: Tipo do sistema de origem.
+
+    Status:
+      type: integer
+      enum: [1, 2, 3, 4]
+      description: 1 aberto, 2 reprocessado, 3 fechado, 4 cancelado.
+
+    NovaFalha:
+      type: object
+      additionalProperties: false
+      description: |
+        Campos obrigatórios e proibidos conforme o `tipo_origem`. Campo proibido
+        preenchido é rejeitado com 400.
+
+        | Campo | kafka | mensageria | api | sql | job |
+        |---|---|---|---|---|---|
+        | `grupo` | obrigatório | opcional | opcional | opcional | opcional |
+        | `particao` | obrigatório | proibido | proibido | proibido | proibido |
+        | `offset_origem` | obrigatório | proibido | proibido | proibido | proibido |
+        | `id_origem` | opcional | opcional | obrigatório | obrigatório | obrigatório |
+      required: [tipo_origem, origem, mensagem, erro_mensagem]
+      allOf:
+        - if: { properties: { tipo_origem: { const: kafka } } }
+          then: { required: [grupo, particao, offset_origem] }
+          else: { properties: { particao: false, offset_origem: false } }
+        - if: { properties: { tipo_origem: { enum: [api, sql, job] } } }
+          then: { required: [id_origem] }
+      properties:
+        tipo_origem: { $ref: "#/components/schemas/TipoOrigem" }
+        origem:
+          type: string
+          description: |
+            kafka: tópico. mensageria: fila ou exchange. api: método e rota.
+            sql: tabela ou procedure. job: nome do job.
+        grupo: { type: string, description: "Em kafka, o consumer group." }
+        particao: { type: integer, minimum: 0 }
+        offset_origem: { type: integer, minimum: 0 }
+        id_origem:
+          type: string
+          description: |
+            Identificador na origem. mensageria: message id. api: request id.
+            sql: chave da linha. job: id da execução.
+        chave: { type: string, description: Até 4 KB. }
+        mensagem:
+          type: string
+          description: Payload que falhou, até 256 KB depois de decodificado.
+        mensagem_base64:
+          type: boolean
+          description: "`true` quando `mensagem` está em base64 (payload binário); exige base64 válido."
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: Objeto plano de texto para texto, até 32 KB serializados.
+        erro_classe: { type: string }
+        erro_mensagem: { type: string, description: Até 4 KB. }
+        stack_trace: { type: string, description: Até 64 KB. }
+        tentativas: { type: integer, minimum: 0 }
+        ocorrido_em:
+          type: string
+          format: date-time
+          description: Informativo; não é conferido contra o relógio.
+        correlation_id: { type: string }
+        responsavel: { type: string }
+
+    FalhaIncluida:
+      type: object
+      required: [guid, registrado_em, status]
+      properties:
+        guid: { type: string, format: uuid }
+        registrado_em: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/Status" }
+
+    MudancaStatus:
+      type: object
+      additionalProperties: false
+      required: [status, motivo]
+      properties:
+        status: { $ref: "#/components/schemas/Status" }
+        motivo: { type: string, minLength: 1, maxLength: 500 }
+        usuario:
+          type: string
+          maxLength: 200
+          description: Informativo; não é autenticado.
+
+    StatusAlterado:
+      type: object
+      required: [guid, status_anterior, status, alterado_em]
+      properties:
+        guid: { type: string, format: uuid }
+        status_anterior: { $ref: "#/components/schemas/Status" }
+        status: { $ref: "#/components/schemas/Status" }
+        alterado_em: { type: string, format: date-time }
+
+    Falha:
+      type: object
+      required: [guid, registrado_em, sistema, tipo_origem, origem, grupo, particao, offset_origem, id_origem, erro_classe, erro_mensagem, tentativas, ocorrido_em, correlation_id, responsavel, assinatura, status]
+      properties:
+        guid: { type: string, format: uuid }
+        registrado_em: { type: string, format: date-time }
+        sistema: { type: string }
+        tipo_origem: { $ref: "#/components/schemas/TipoOrigem" }
+        origem: { type: string }
+        grupo: { type: [string, "null"] }
+        particao: { type: [integer, "null"] }
+        offset_origem: { type: [integer, "null"] }
+        id_origem: { type: [string, "null"] }
+        erro_classe: { type: [string, "null"] }
+        erro_mensagem: { type: string }
+        tentativas: { type: [integer, "null"] }
+        ocorrido_em: { type: [string, "null"], format: date-time }
+        correlation_id: { type: [string, "null"] }
+        responsavel: { type: [string, "null"] }
+        assinatura: { type: string, description: Identificador hexadecimal de casos iguais. }
+        status: { $ref: "#/components/schemas/Status" }
+
+    FalhaDetalhe:
+      allOf:
+        - $ref: "#/components/schemas/Falha"
+        - type: object
+          required: [chave, mensagem, mensagem_base64, headers, stack_trace, historico]
+          properties:
+            chave: { type: [string, "null"] }
+            mensagem: { type: string }
+            mensagem_base64: { type: boolean }
+            headers:
+              type: [object, "null"]
+              additionalProperties: { type: string }
+            stack_trace: { type: [string, "null"] }
+            historico:
+              type: array
+              description: Do mais antigo ao mais novo.
+              items: { $ref: "#/components/schemas/Historico" }
+
+    Historico:
+      type: object
+      required: [status_anterior, status_novo, motivo, alterado_por_sistema, alterado_por_usuario, alterado_em]
+      properties:
+        status_anterior: { type: [integer, "null"] }
+        status_novo: { $ref: "#/components/schemas/Status" }
+        motivo: { type: [string, "null"] }
+        alterado_por_sistema: { type: [string, "null"] }
+        alterado_por_usuario: { type: [string, "null"] }
+        alterado_em: { type: string, format: date-time }
+
+    Grupo:
+      type: object
+      required: [assinatura, sistema, origem, erro_classe, exemplo_erro_mensagem, total, por_status, primeiro_registro, ultimo_registro]
+      properties:
+        assinatura: { type: string }
+        sistema: { type: string }
+        origem: { type: [string, "null"] }
+        erro_classe: { type: [string, "null"] }
+        exemplo_erro_mensagem:
+          type: [string, "null"]
+          description: A do registro mais recente do grupo.
+        total: { type: integer }
+        por_status:
+          type: object
+          additionalProperties: { type: integer }
+          description: Contagem por status; as chaves são "1" a "4".
+        primeiro_registro: { type: string, format: date-time }
+        ultimo_registro: { type: string, format: date-time }
+
+    Sistema:
+      type: object
+      required: [sistema, ultimo_contato_em]
+      properties:
+        sistema: { type: string }
+        ultimo_contato_em: { type: [string, "null"], format: date-time }
