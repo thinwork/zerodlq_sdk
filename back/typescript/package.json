@@ -2,6 +2,7 @@
   "name": "zerodlq",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "SDK de servidor do ZeroDLQ para TypeScript e Node.js",
   "type": "module",
   "exports": {
