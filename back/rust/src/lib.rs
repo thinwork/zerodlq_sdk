@@ -478,10 +478,10 @@ impl ZeroDLQ {
         corpo: Option<Vec<u8>>,
     ) -> Result<T> {
         let (status, bytes) = self.requisitar(metodo, caminho, corpo)?;
-        if (200..300).contains(&status) {
-            if let Ok(valor) = serde_json::from_slice(&bytes) {
-                return Ok(valor);
-            }
+        if (200..300).contains(&status)
+            && let Ok(valor) = serde_json::from_slice(&bytes)
+        {
+            return Ok(valor);
         }
         Err(erro_api(status, &bytes))
     }
