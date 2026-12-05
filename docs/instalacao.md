@@ -1,13 +1,13 @@
 # Instalação
 
-[TypeScript](#typescript-e-nodejs) · [Python](#python) · [C#](#c-e-net) · [Go](#go) · [PHP](#php) · [Java](#java) · [Rust](#rust) · [DLL](#zerodlqdll) · [Delphi e Pascal](#delphi-free-pascal-e-lazarus) · [JavaScript](#javascript-no-navegador) · [Angular](#angular) · [Relay](#relay-supabase)
+[TypeScript](#typescript-e-nodejs) · [Python](#python) · [C#](#c-e-net) · [Go](#go) · [PHP](#php) · [Java](#java) · [Rust](#rust) · [DLL](#zerodlqdll) · [Delphi e Pascal](#delphi-free-pascal-e-lazarus) · [JavaScript](#javascript-no-navegador) · [Angular](#angular) · [Relay Supabase](#relay-supabase) · [Laravel](#laravel) · [FastAPI](#fastapi) · [Spring Boot](#spring-boot) · [NestJS](#nestjs) · [Relay Firebase](#relay-firebase)
 
 ## Requisitos
 
 - Uma instalação do ZeroDLQ acessível por HTTPS.
 - Uma chave de API do sistema que vai registrar as falhas.
 
-**Nenhum pacote está publicado em registro.** Salvo em Go e Rust, que buscam direto do GitHub, comece clonando o repositório:
+**Nenhum pacote está publicado em registro.** Salvo em Go e Rust, que buscam direto do GitHub, comece clonando o repositório. Um pacote em registro com nome igual a um destes **não é deste projeto**: não instale pelo nome.
 
 ```sh
 git clone https://github.com/thinwrok/zerodlq_sdk.git
@@ -213,3 +213,88 @@ cp back/typescript/src/index.ts SEU_PROJETO/supabase/functions/zerodlq-falhas/ze
 ```
 
 Secrets, publicação e regras aplicadas: [README do relay](../front/javascript/exemplos/supabase/README.md).
+
+## Laravel
+
+Laravel 12 ou 13, PHP 8.2 ou superior (o 13 exige 8.3), com `curl`, `json` e `mbstring`. Declare **as duas** pastas no `composer.json` do seu projeto:
+
+```json
+{
+    "repositories": [
+        { "type": "path", "url": "caminho/para/o/repositorio/back/php" },
+        { "type": "path", "url": "caminho/para/o/repositorio/back/laravel" }
+    ],
+    "require": {
+        "zerodlq/zerodlq": "*@dev",
+        "zerodlq/laravel": "*@dev"
+    }
+}
+```
+
+Depois rode o `composer update` indicado no [README](../back/laravel/README.md#instalação) · [exemplo de uso](uso.md#laravel)
+
+## FastAPI
+
+Python 3.11 ou superior, FastAPI 0.115 ou superior. Instale os dois **no mesmo comando**:
+
+```sh
+pip install ./back/python ./back/fastapi
+```
+
+[README](../back/fastapi/README.md) · [exemplo de uso](uso.md#fastapi)
+
+## Spring Boot
+
+Spring Boot 3.5 ou 4.2, Java 17 ou superior. Instale o SDK Java primeiro:
+
+```sh
+mvn -f back/java/pom.xml install
+mvn -f back/spring-boot/pom.xml install
+```
+
+Para aplicação em Spring Boot 3.5, acrescente `-Dspring-boot.version=3.5.16` ao segundo comando. No seu projeto:
+
+```xml
+<dependency>
+  <groupId>br.com.thinwork</groupId>
+  <artifactId>zerodlq-spring-boot-starter</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+[README](../back/spring-boot/README.md) · [exemplo de uso](uso.md#spring-boot)
+
+## NestJS
+
+NestJS 11 ou 12, Node.js 22.12 ou superior. O pacote é ESM.
+
+```sh
+cd back/typescript
+npm install && npm run build && npm pack
+cd ../nestjs
+npm install && npm run build && npm pack
+```
+
+No seu projeto, instale **os dois no mesmo comando**:
+
+```sh
+npm install caminho/para/zerodlq-0.1.0.tgz caminho/para/zerodlq-nestjs-0.1.0.tgz
+```
+
+[README](../back/nestjs/README.md) · [exemplo de uso](uso.md#nestjs)
+
+## Relay Firebase
+
+Cloud Functions de 2ª geração, Node.js 22. Publicar exige o plano Blaze.
+
+```sh
+cd back/typescript
+npm ci
+npm run build
+
+cd ../firebase/functions
+npm run sdk
+npm install
+```
+
+Parâmetros, secret e publicação: [README](../back/firebase/README.md#publicar) · [exemplo de uso](uso.md#relay-firebase)

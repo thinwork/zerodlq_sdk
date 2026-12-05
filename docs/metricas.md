@@ -2,13 +2,14 @@
 
 Só números que podem ser refeitos a partir deste repositório. Não há aqui medida de desempenho, disponibilidade, uso ou downloads.
 
-Base: commit `295fb08`, contados em 05/12/2026. Os comandos usam um shell POSIX (no Windows, Git Bash) e partem da raiz.
+Base: commit `295fb08`, contados em 05/12/2026 (as integrações, nas branches dos PRs que as trazem). Os comandos usam um shell POSIX (no Windows, Git Bash) e partem da raiz.
 
 ## Contagens
 
 | Número | O que é | Como contar |
 |---|---|---|
-| 10 SDKs | 8 pastas em `back/` e 2 em `front/`. O relay é exemplo e a DLL sai da pasta do Rust: nenhum dos dois conta à parte. | `git ls-files 'back/*/README.md' 'front/*/README.md' \| grep -cE '^(back\|front)/[^/]+/README.md'` |
+| 10 SDKs | Um por linguagem: 8 pastas em `back/` e 2 em `front/`. A DLL sai da pasta do Rust; relays e integrações não contam. | `ls back/{typescript,python,java,csharp,go,php,rust,delphi}/README.md front/{javascript,angular}/README.md \| wc -l` |
+| 4 integrações com frameworks | Laravel, FastAPI, Spring Boot e NestJS. O Django vem no SDK Python e o relay Firebase não conta aqui. | `ls back/{laravel,fastapi,spring-boot,nestjs}/README.md \| wc -l` |
 | 7 operações | `operationId` no contrato, em 6 caminhos. | `grep -c 'operationId:' openapi.yaml` e `grep -cE '^  /v1' openapi.yaml` |
 | 8 métodos | Por SDK de servidor: as 7 operações e "todas as páginas". | tabela de métodos de cada README |
 | 5 tipos de origem | Valores de `TipoOrigem`. | `openapi.yaml`, `components.schemas.TipoOrigem` |
@@ -41,6 +42,7 @@ Executados em 05/12/2026, no Windows 11, em um clone limpo. Todos passaram. São
 | Rust | 19 funções `#[test]` (`grep -h '#\[test\]' back/rust/tests/*.rs back/rust/src/lib.rs back/rust/ffi/src/lib.rs \| wc -l`) | passaram em Linux x86_64 e Windows x64, MSVC e GNU (commit `0eb3352`) |
 | Free Pascal e Lazarus | programa de testes próprio em `back/delphi/test` | passando em Win64 |
 | Delphi | o mesmo código de testes | **não compilado nem testado** |
+| Laravel, FastAPI, Spring Boot, NestJS e relay Firebase | testes próprios em cada pasta | o que cada README declara; não executados aqui |
 
 ## Comandos de instalação
 
@@ -54,5 +56,9 @@ Conferidos na mesma data, com projetos vazios fora do repositório.
 | Go | `go get ...@main` funcionou, buscando direto do GitHub (`GOPROXY=direct`); o caminho pelo proxy público do Go não foi testado. |
 | PHP | instalação por repositório `path` com Composer funcionou. |
 | Rust | a dependência `git` foi resolvida (`cargo generate-lockfile`); não compilada nesta conferência. |
+| FastAPI | `pip install ./back/python ./back/fastapi` em ambiente novo funcionou; o middleware importou. |
+| NestJS | os dois `.tgz` instalados em projeto vazio; o módulo importou. |
+| Relay Firebase | `npm run sdk`, `npm install` e `npm run build` funcionaram; não publicado. |
+| Laravel, Spring Boot | **não verificado** nesta conferência: PHP e Maven não disponíveis. |
 | Java | **não verificado**: Maven não disponível. |
 | DLL, Delphi, Free Pascal, Lazarus, relay Supabase | **não verificado** nesta conferência. |

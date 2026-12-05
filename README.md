@@ -6,7 +6,9 @@
 <p align="center">
   <a href="#começo-rápido"><b>Começo rápido</b></a> ·
   <a href="#sdks">SDKs</a> ·
+  <a href="#integrações-com-frameworks">Integrações</a> ·
   <a href="#como-funciona">Como funciona</a> ·
+  <a href="#autenticação">Autenticação</a> ·
   <a href="#segurança">Segurança</a> ·
   <a href="#números">Números</a> ·
   <a href="#estado-e-roteiro">Estado e roteiro</a> ·
@@ -27,11 +29,16 @@ Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a doc
 | Assunto | Hoje | Próximo passo |
 |---|---|---|
 | API real | **Nada foi testado contra uma instalação real do ZeroDLQ.** Os testes automatizados rodam sem rede externa. | 🔜 Testar os SDKs contra uma instalação |
-| Pacotes | Nada publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io) e não há versão com tag. A instalação é a partir deste repositório; a DLL você mesmo compila. | 🔜 Publicar e criar versões |
+| Pacotes | Nada publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io) e não há versão com tag. A instalação é a partir deste repositório; a DLL você mesmo compila. Um pacote em registro com nome igual a um destes **não é deste projeto**. | 🔜 Publicar e criar versões |
 | Integração contínua | Não há. | 🔜 Criar |
 | Delphi | **Não compilado nem executado** (Free Pascal e Lazarus foram). O que esta página diz sobre ele descreve o código. | 🔜 Compilar e testar |
 | Java | Testado com `javac`; o `pom.xml` **não foi validado com Maven**. | 🔜 Validar |
 | Relay Supabase | Regras testadas em Node.js; a Edge Function **não foi executada** no Deno nem no Supabase. | 🔜 Executar |
+| Relay Firebase | Executado no emulador; publicação em projeto real, Secret Manager, ID token de produção e App Check real **não verificados**. | 🔜 Verificar |
+| Laravel | Testado no Linux; Windows, Octane, Horizon e filas em Redis ou SQS **não testados**. | 🔜 Testar |
+| FastAPI | Testado no Windows; Linux, macOS, Python 3.12 e 3.13 e vários workers **não testados**. | 🔜 Testar |
+| Spring Boot | Testado no JDK 17; broker Kafka real, requisições assíncronas, listeners em lote, `@RetryableTopic` e transações Kafka **não testados**. | 🔜 Testar |
+| NestJS | Testado em HTTP; GraphQL e outros contextos **não testados**. | 🔜 Testar |
 
 ## O problema que ele resolve
 
@@ -77,18 +84,7 @@ sequenceDiagram
     SDK->>API: HTTPS com a chave do sistema
 ```
 
-### Navegador: a chave nunca sai do seu backend
-
-```mermaid
-flowchart TB
-    N["Navegador<br/>SDK JavaScript ou Angular"]
-    R["Relay no SEU backend<br/>valida o JWT<br/>limita o envio<br/>filtra os campos"]
-    A["API ZeroDLQ v1"]
-    N -- "HTTPS + JWT do seu usuário" --> R
-    R -- "HTTPS + chave zdlq_" --> A
-```
-
-O JWT é o do usuário do **seu** aplicativo e é validado pelo **seu** backend, que também limita tamanho e taxa e copia só os campos permitidos. A API v1 usa só a chave `zdlq_`.
+No navegador há um passo a mais, o relay no seu backend: veja [Autenticação](#autenticação).
 
 ### Ciclo de vida de uma falha
 
@@ -175,6 +171,19 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 
 ¹ O suporte da Microsoft ao .NET 8 terminou em 10/11/2026; prefira o .NET 10.
 
+### Integrações com frameworks
+
+Camadas sobre os SDKs de servidor. Por padrão, nenhuma envia corpo, cabeçalhos nem usuário; **a mensagem do erro e o stack trace podem conter dado pessoal**, e a API não os mascara. O Django já vem no SDK Python.
+
+| Integração | Requisito | O que registra | Situação | Começar |
+|---|---|---|---|---|
+| [Laravel](back/laravel/) | Laravel 12 ou 13, PHP 8.2+ (o 13 exige 8.3) | exceções reportadas e jobs que falharam (desligado por padrão) | ✅ testes no Linux · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#laravel) · [usar](docs/uso.md#laravel) |
+| [FastAPI](back/fastapi/) | Python 3.11+, FastAPI 0.115+ | exceção não tratada da requisição | ✅ testes no Windows · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#fastapi) · [usar](docs/uso.md#fastapi) |
+| [Spring Boot](back/spring-boot/) | Spring Boot 3.5 ² ou 4.2, Java 17+ | exceção web não tratada e registro Kafka com tentativas esgotadas (desligado por padrão) | ✅ testes no JDK 17 · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#spring-boot) · [usar](docs/uso.md#spring-boot) |
+| [NestJS](back/nestjs/) | NestJS 11 ou 12, Node.js 22.12+ | exceções que viram 5xx, por um filtro opcional | ✅ testes com Express e Fastify · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#nestjs) · [usar](docs/uso.md#nestjs) |
+
+² Segundo o README da pasta, o suporte de código aberto da linha 3.5 terminou em 30/06/2026.
+
 ### Navegador
 
 | SDK | Requisito | Dependências de produção | Situação | Começar |
@@ -182,8 +191,122 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 | [JavaScript / TypeScript](front/javascript/) | `fetch` e `AbortSignal.timeout` | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#javascript-no-navegador) · [usar](docs/uso.md#javascript-no-navegador) |
 | [Angular](front/angular/) | Angular 22 | `@angular/core` e o SDK JavaScript | ✅ testes passando | [instalar](docs/instalacao.md#angular) · [usar](docs/uso.md#angular) |
 | [Relay Supabase](front/javascript/exemplos/supabase/) (exemplo) | Supabase Edge Functions | `@supabase/server` | ⚠️ regras testadas em Node.js · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#relay-supabase) |
+| [Relay Firebase](back/firebase/) | Cloud Functions (2ª geração), Node.js 22 | `firebase-admin`, `firebase-functions` e o SDK TypeScript | ⚠️ executado no emulador · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#relay-firebase) · [usar](docs/uso.md#relay-firebase) |
 
 "Testes passando" quer dizer testes sem rede externa ([estado](#estado-e-roteiro)). Onde e quantos: [docs/metricas.md](docs/metricas.md).
+
+## Autenticação
+
+| Trecho | Credencial | Quem valida |
+|---|---|---|
+| Seu servidor → API ZeroDLQ | chave do sistema, em `Authorization: Bearer zdlq_xxxxxxxx...` | a API |
+| Navegador do seu usuário → **seu** backend (relay) | o JWT do usuário do **seu** aplicativo | o seu backend |
+
+**A API v1 não aceita JWT.** A chave fica no servidor; o navegador nunca a vê. Tipos de chave e cuidados: [docs/autenticacao.md](docs/autenticacao.md).
+
+### JWT no navegador, chave no servidor
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant N as Navegador
+    participant P as Supabase ou Firebase Auth
+    participant R as Relay no SEU backend
+    participant A as API ZeroDLQ v1
+    N->>P: login no seu aplicativo
+    P-->>N: JWT do usuário
+    N->>R: falha, com Bearer JWT
+    R->>R: valida o JWT, limita tamanho e taxa, filtra campos
+    alt sem JWT válido
+        R-->>N: 401
+    else aceito
+        R->>A: inclusão, com Bearer zdlq_
+        A-->>R: 201 com guid
+        R-->>N: inclusão aceita
+    end
+```
+
+O relay copia só os campos permitidos e fixa `tipo_origem` e `origem` no servidor. **Quem consegue um token do seu projeto pode registrar falhas:** com cadastro aberto ou login anônimo ligados, restrinja mais.
+
+<details>
+<summary><b>Supabase</b>: Edge Function de exemplo</summary>
+
+No navegador:
+
+```ts
+const zerodlq = new ZeroDLQNavegador({
+  url: "https://SEU-PROJETO.supabase.co/functions/v1/zerodlq-falhas",
+  cabecalhos: async () => {
+    const { data } = await supabase.auth.getSession();
+    return { Authorization: `Bearer ${data.session?.access_token}` };
+  },
+});
+```
+
+Na função, trecho de [index.ts](front/javascript/exemplos/supabase/functions/zerodlq-falhas/index.ts):
+
+```ts
+const autenticado = withSupabase({ auth: "user", cors: "disabled" }, async (req, ctx) => {
+  const usuario = ctx.userClaims;
+  if (!usuario?.id || usuario.role !== "authenticated") return responder(401, "faça login");
+  return relay.incluir(req, usuario.id);
+});
+```
+
+A função **não foi executada** no Deno nem no Supabase. [README](front/javascript/exemplos/supabase/README.md).
+</details>
+
+<details>
+<summary><b>Firebase</b>: Cloud Function de 2ª geração</summary>
+
+No navegador:
+
+```ts
+const zerodlq = new ZeroDLQNavegador({
+  url: "https://us-central1-SEU-PROJETO.cloudfunctions.net/zerodlqFalhas",
+  cabecalhos: async () => ({ Authorization: `Bearer ${await getAuth().currentUser?.getIdToken()}` }),
+});
+```
+
+Na função, trecho de [index.ts](back/firebase/functions/src/index.ts):
+
+```ts
+registrador: new ZeroDLQ({ url: URL_API.value(), chave: CHAVE.value() }), // chave no Secret Manager
+verificarToken: (idToken) => getAuth().verifyIdToken(idToken),
+```
+
+App Check é opcional. A revogação do token não é consultada. Executado no emulador, não em projeto real. [README](back/firebase/README.md).
+</details>
+
+Outro backend também serve: veja [o que o relay precisa fazer](front/javascript/README.md#o-que-o-seu-backend-relay-precisa-fazer).
+
+### Criptografia pós-quântica: o que existe hoje
+
+> [!NOTE]
+> O ZeroDLQ **não tem autenticação pós-quântica nem “quântica”**. A API autentica com a chave `zdlq_`. O que pode ser pós-quântico hoje é a troca de chaves do TLS, que é outra coisa: não identifica quem chama.
+
+| | Troca de chaves do TLS | Assinaturas |
+|---|---|---|
+| Protege | a confidencialidade do tráfego | a autenticidade: quem assinou |
+| Padrões do NIST | ML-KEM, [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) | ML-DSA, [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final); SLH-DSA, [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) |
+| No IETF | X25519MLKEM768 (híbrido), [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024) | ML-DSA em JOSE, e portanto JWT: [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964). SLH-DSA em JOSE: [rascunho](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/). ML-DSA no TLS: [rascunho](https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/) |
+| No ZeroDLQ | vem do runtime e **só vale se o servidor também oferecer** | **não usadas**; são padrões em acompanhamento, sem data nem recurso prometido |
+
+<sub>Situação no IETF consultada em 05/12/2026. A existência de uma RFC não significa que o seu provedor de login ou a sua biblioteca de JWT já a suportem; os exemplos de relay não foram testados com ML-DSA.</sub>
+
+#### Troca de chaves por linguagem
+
+Só o que cada README declara ter verificado. Confira também se a sua instalação do ZeroDLQ oferece o grupo.
+
+| Linguagem | O que se sabe | Como |
+|---|---|---|
+| Python | 3.14.10 com OpenSSL 3.5.9 oferece; 3.11.9 com OpenSSL 3.0.13 não. | verificado pelo ClientHello, Windows |
+| PHP | Com libcurl 8.14.1 e OpenSSL 3.5.9, conectou a um servidor de teste que só aceitava o grupo. O PHP 8.3 para Windows testado vem com OpenSSL 3.0.21, anterior à 3.5. | verificado no Linux, PHP 8.2 a 8.5 |
+| Rust | O cliente oferece o grupo como primeira opção (rustls 0.23.48). Nenhum handshake com servidor real. | verificado por teste, Linux e Windows (MSVC e GNU) |
+| Go | Oferecido por padrão a partir do Go 1.24. | [documentação oficial](https://go.dev/doc/go1.24) |
+| Java | Padrão a partir do JDK 27, não testado nele. No Temurin 21.0.13 não está na lista. | [JEP 527](https://openjdk.org/jeps/527) e verificação no 21 |
+| Node.js, .NET, navegadores, Free Pascal, Delphi | Não verificado. | |
+| Integrações | Usam o transporte do SDK de base (PHP, Python, Java ou TypeScript). Nada além disso foi verificado. | |
 
 ## Segurança
 
@@ -196,29 +319,18 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 | **Transporte do runtime** | Nada de criptografia própria: o TLS é o da plataforma (no Rust, rustls com aws-lc-rs). Não fixam versão, cifra nem curva, e não há opção para desligar a validação do certificado. Quem substituir o transporte, onde o SDK permite, passa a responder por isso. |
 | **Sem repetição automática** | A inclusão aceita duplicata; reenviar depois de um timeout cria um segundo registro. |
 
+Autenticação, JWT e troca de chaves pós-quântica: [Autenticação](#autenticação).
+
 > **Dado pessoal:** envie o mínimo e mascare antes. A instalação pode mascarar campos sensíveis de nome conhecido, mas texto livre, base64, `erro_mensagem` e `stack_trace` não são mascarados. [Detalhes](docs/uso.md#dado-pessoal).
-
-### Troca de chaves híbrida (X25519MLKEM768)
-
-Ela depende do runtime de cada linguagem **e** de o servidor também oferecê-la. Diz respeito à troca de chaves, não aos certificados.
-
-| Linguagem | O que se sabe | Como |
-|---|---|---|
-| Python | 3.14.10 com OpenSSL 3.5.9 oferece; 3.11.9 com OpenSSL 3.0.13 não. | verificado pelo ClientHello, Windows |
-| PHP | Com libcurl 8.14.1 e OpenSSL 3.5.9, conectou a um servidor de teste que só aceitava o grupo. O PHP 8.3 para Windows testado vem com OpenSSL 3.0.21, anterior à 3.5. | verificado no Linux, PHP 8.2 a 8.5 |
-| Rust | O cliente oferece o grupo como primeira opção (rustls 0.23.48). Nenhum handshake com servidor real. | verificado por teste, Linux e Windows (MSVC e GNU) |
-| Go | Oferecido por padrão a partir do Go 1.24. | [documentação oficial](https://go.dev/doc/go1.24) |
-| Java | Padrão a partir do JDK 27, não testado nele. No Temurin 21.0.13 não está na lista. | [JEP 527](https://openjdk.org/jeps/527) e verificação no 21 |
-| Node.js, .NET, navegadores, Free Pascal, Delphi | Não verificado. | |
 
 ## Números
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/numeros-escuro.svg">
-  <img alt="10 SDKs, 7 operações na API, 5 tipos de origem, 4 status no ciclo, 125 testes executados" src="docs/img/numeros-claro.svg" width="100%">
+  <img alt="10 SDKs, 4 integrações com frameworks, 7 operações na API, 5 tipos de origem, 4 status no ciclo, 125 testes executados" src="docs/img/numeros-claro.svg" width="100%">
 </picture>
 
-<sub>* 125 testes de TypeScript, Python, C#, Go, PHP, JavaScript e Angular, executados em 05/12/2026 no Windows 11. Java, Rust, Free Pascal e Delphi não entram na soma. Delphi conta como um dos 10 SDKs (pasta `back/delphi`; veja o [estado](#estado-e-roteiro)). <a href="docs/metricas.md">Como cada número foi contado</a>.</sub>
+<sub>* 125 testes de TypeScript, Python, C#, Go, PHP, JavaScript e Angular, executados em 05/12/2026 no Windows 11. Java, Rust, Free Pascal, Delphi e as integrações não entram na soma. Delphi conta como um dos 10 SDKs (pasta `back/delphi`; veja o [estado](#estado-e-roteiro)). <a href="docs/metricas.md">Como cada número foi contado</a>.</sub>
 
 | Limite do contrato | Valor |
 |---|---|

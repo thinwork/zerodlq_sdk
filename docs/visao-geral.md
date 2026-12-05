@@ -22,7 +22,7 @@ No navegador há um passo a mais: a falha vai para um endpoint do seu backend (r
 
 Os status 3 e 4 são finais.
 
-## SDKs
+## SDKs e integrações
 
 | SDK | Pasta | Situação |
 |---|---|---|
@@ -38,6 +38,11 @@ Os status 3 e 4 são finais.
 | JavaScript no navegador | [front/javascript](../front/javascript/) | Testes passando |
 | Angular | [front/angular](../front/angular/) | Testes passando |
 | Relay Supabase (exemplo) | [front/javascript/exemplos/supabase](../front/javascript/exemplos/supabase/) | Edge Function não executada |
+| Laravel | [back/laravel](../back/laravel/) | Testes no Linux; não testado no Windows |
+| FastAPI | [back/fastapi](../back/fastapi/) | Testes no Windows; não testado no Linux |
+| Spring Boot | [back/spring-boot](../back/spring-boot/) | Testes no JDK 17; sem broker Kafka real |
+| NestJS | [back/nestjs](../back/nestjs/) | Testes com Express e Fastify |
+| Relay Firebase | [back/firebase](../back/firebase/) | Executado no emulador |
 
 Nenhum pacote está publicado em registro e nada foi testado contra uma instalação real do ZeroDLQ.
 
