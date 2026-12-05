@@ -11,8 +11,8 @@ uses
   ZeroDLQ in '..\src\ZeroDLQ.pas';
 
 const
-  PORTA = 18765;
-  BASE = 'http://127.0.0.1:18765';
+  PORTA = 18791;
+  BASE = 'http://127.0.0.1:18791';
   CHAVE = 'zdlq_xxxxxxxx';
   GUID = '00000000-0000-0000-0000-000000000000';
 
@@ -244,6 +244,7 @@ begin
   end;
   Verificar(Contem(Servidor.Chamadas[0].Linha, 'POST /v1/mensagens HTTP'), 'caminho da inclusão');
   Verificar(Servidor.Chamadas[0].Autorizacao = 'Bearer ' + CHAVE, 'cabeçalho Authorization');
+  Verificar(Servidor.Chamadas.Count = 1, 'uma inclusão, uma requisição');
   Verificar(Contem(Servidor.Chamadas[0].TipoConteudo, 'application/json'), 'Content-Type');
   LEnviado := Json(Servidor.Chamadas[0].Corpo);
   try
@@ -422,7 +423,7 @@ begin
   Verificar(Servidor.Chamadas.Count = 1, 'redirecionamento não é seguido');
 
   Servidor.Zerar;
-  Servidor.Programar(200, '{"sistemas":[]}', '', 2000);
+  Servidor.Programar(200, '{"sistemas":[]}', '', 7000); // o WinHTTP estoura em degraus de ~4 s
   LRapido := TZeroDLQ.Create(BASE, CHAVE, 300);
   try
     try
@@ -437,6 +438,38 @@ begin
     end;
   finally
     LRapido.Free;
+  end;
+end;
+
+// Opcional: aponte para um servidor HTTPS com certificado inválido (ver README).
+procedure TestarCertificadoInvalido;
+var
+  LUrl: string;
+  LApi: TZeroDLQ;
+begin
+  LUrl := GetEnvironmentVariable('ZERODLQ_TESTE_TLS_URL');
+  if LUrl = '' then
+  begin
+    Writeln('certificado inválido: NÃO testado (defina ZERODLQ_TESTE_TLS_URL)');
+    Exit;
+  end;
+  LApi := TZeroDLQ.Create(LUrl, CHAVE, 5000);
+  try
+    try
+      LApi.Sistemas.Free;
+      Verificar(False, 'certificado inválido foi ACEITO');
+    except
+      on E: EZeroDLQ do
+        Verificar(False, 'certificado inválido foi ACEITO: ' + E.Message);
+      on E: Exception do
+      begin
+        // Confira na mensagem que o motivo é o certificado.
+        Writeln('certificado inválido recusado: ', E.ClassName, ': ', E.Message);
+        Verificar(not Contem(E.Message, 'xxxxxxxx'), 'chave na exceção de certificado');
+      end;
+    end;
+  finally
+    LApi.Free;
   end;
 end;
 
@@ -464,6 +497,7 @@ begin
       Rodar('inclusão e status', TestarInclusaoEStatus);
       Rodar('guid', TestarGuid);
       Rodar('consultas', TestarConsultas);
+      Rodar('certificado inválido', TestarCertificadoInvalido);
       Rodar('erros', TestarErros);
     finally
       Api.Free;

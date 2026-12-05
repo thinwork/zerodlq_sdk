@@ -1,7 +1,6 @@
 *.dcu
 *.exe
 *.dll
-*.res
 *.dproj
 *.dproj.local
 *.dsk
@@ -15,3 +14,14 @@ Win32/
 Win64/
 .env
 .env.*
+*.o
+*.ppu
+*.or
+*.rsj
+*.compiled
+*.lps
+*.pem
+*.key
+lib/
+backup/
+*.a
