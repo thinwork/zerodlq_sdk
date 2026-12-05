@@ -134,3 +134,15 @@ test("caminho relativo numa página http fora da máquina é recusado", () => {
     delete global.location;
   }
 });
+
+test("função de cabeçalhos que nunca responde cai no prazo", async () => {
+  const { api, chamadas } = cliente({ timeoutMs: 20, cabecalhos: () => new Promise<never>(() => {}) });
+  // O temporizador de AbortSignal.timeout não segura o processo do Node sozinho.
+  const vivo = setTimeout(() => {}, 1000);
+  try {
+    assert.equal(await api.enviar(FALHA), false);
+    assert.equal(chamadas.length, 0);
+  } finally {
+    clearTimeout(vivo);
+  }
+});

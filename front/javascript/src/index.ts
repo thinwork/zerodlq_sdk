@@ -53,7 +53,10 @@ export class ZeroDLQNavegador {
     this.#emVoo++;
     try {
       const { url, cabecalhos, timeoutMs = 10_000, fetch: substituto } = this.#opcoes;
-      const extras = typeof cabecalhos === "function" ? await cabecalhos() : cabecalhos;
+      const signal = AbortSignal.timeout(timeoutMs);
+      // O prazo vale também para a função: um token que nunca chega não pode prender a vaga.
+      const extras =
+        typeof cabecalhos === "function" ? await Promise.race([cabecalhos(), abortado(signal)]) : cabecalhos;
       const headers: Cabecalhos = { "Content-Type": "application/json", ...extras };
       // Só o que o chamador passou: nada da página, do usuário ou stack por conta própria.
       const body = JSON.stringify(falha);
@@ -64,7 +67,7 @@ export class ZeroDLQNavegador {
         headers,
         body,
         redirect: "error", // o JWT vai no cabeçalho
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
       };
       // `fetch(...)` direto: o do navegador falha se for chamado como método de outro objeto.
       const resposta = await (substituto ? substituto(url, init) : fetch(url, init));
@@ -85,6 +88,10 @@ export class ZeroDLQNavegador {
       // O aviso também não pode quebrar a tela.
     }
   }
+}
+
+function abortado(signal: AbortSignal): Promise<never> {
+  return new Promise((_, rejeitar) => signal.addEventListener("abort", () => rejeitar(signal.reason)));
 }
 
 // A mensagem não repete o valor recebido.

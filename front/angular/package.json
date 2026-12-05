@@ -1,0 +1,32 @@
+{
+  "name": "zerodlq-angular",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Provider e ErrorHandler do ZeroDLQ para Angular",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "NOTICE"],
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc -p tsconfig.check.json",
+    "test": "node --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.0.0",
+    "zerodlq-web": "^0.1.0"
+  },
+  "devDependencies": {
+    "@angular/core": "^22.3.0",
+    "@types/node": "^22",
+    "rxjs": "^7.8",
+    "typescript": "~6.0",
+    "zerodlq-web": "file:../javascript"
+  }
+}
