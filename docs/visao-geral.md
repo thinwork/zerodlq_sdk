@@ -1,6 +1,6 @@
 # Visão geral
 
-Os SDKs do ZeroDLQ são clientes finos da API v1: autenticam, enviam, consultam e traduzem os erros.
+Os SDKs do ZeroDLQ são clientes finos da API v1: autenticam, enviam, consultam e traduzem os erros. Os diagramas de funcionamento estão no [README](../README.md#como-funciona).
 
 ## Como funciona
 
@@ -8,6 +8,8 @@ Os SDKs do ZeroDLQ são clientes finos da API v1: autenticam, enviam, consultam 
 2. O SDK a registra no ZeroDLQ, com a chave daquele sistema.
 3. A equipe acompanha, agrupa por causa e decide o que fazer.
 4. Quem reenvia é o seu sistema, que depois informa o novo status.
+
+No navegador há um passo a mais: a falha vai para um endpoint do seu backend (relay), que a repassa à API com o SDK de servidor. A chave nunca vai para o navegador.
 
 ## Status
 
@@ -22,12 +24,23 @@ Os status 3 e 4 são finais.
 
 ## SDKs
 
-| Linguagem | Situação |
-|---|---|
-| TypeScript / Node.js | Disponível |
-| Python, Java, C#, Go, PHP | Planejado |
-| JavaScript no navegador | Planejado |
+| SDK | Pasta | Situação |
+|---|---|---|
+| TypeScript / Node.js | [back/typescript](../back/typescript/) | Testes passando |
+| Python e Django | [back/python](../back/python/) | Testes passando |
+| C# / .NET | [back/csharp](../back/csharp/) | Testes passando |
+| Go | [back/go](../back/go/) | Testes passando, sem versão com tag |
+| PHP | [back/php](../back/php/) | Testes passando |
+| Java | [back/java](../back/java/) | Testado com `javac`; `pom.xml` não validado com Maven |
+| Rust e `zerodlq.dll` | [back/rust](../back/rust/) | Alvo Windows MSVC não verificado |
+| Free Pascal e Lazarus | [back/delphi](../back/delphi/) | Testes passando em Win64 |
+| Delphi | [back/delphi](../back/delphi/) | **Não compilado nem testado** |
+| JavaScript no navegador | [front/javascript](../front/javascript/) | Testes passando |
+| Angular | [front/angular](../front/angular/) | Testes passando |
+| Relay Supabase (exemplo) | [front/javascript/exemplos/supabase](../front/javascript/exemplos/supabase/) | Edge Function não executada |
+
+Nenhum pacote está publicado em registro e nada foi testado contra uma instalação real do ZeroDLQ.
 
 ## Próximos passos
 
-[Instalação](instalacao.md) · [Autenticação](autenticacao.md) · [Uso](uso.md) · [Erros](erros.md)
+[Instalação](instalacao.md) · [Autenticação](autenticacao.md) · [Uso](uso.md) · [Erros](erros.md) · [Métricas](metricas.md)

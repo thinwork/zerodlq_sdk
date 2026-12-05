@@ -1,0 +1,58 @@
+# Métricas
+
+Só números que podem ser refeitos a partir deste repositório. Não há aqui medida de desempenho, disponibilidade, uso ou downloads.
+
+Base: commit `295fb08`, contados em 05/12/2026. Os comandos usam um shell POSIX (no Windows, Git Bash) e partem da raiz.
+
+## Contagens
+
+| Número | O que é | Como contar |
+|---|---|---|
+| 10 SDKs | 8 pastas em `back/` e 2 em `front/`. O relay é exemplo e a DLL sai da pasta do Rust: nenhum dos dois conta à parte. | `git ls-files 'back/*/README.md' 'front/*/README.md' \| grep -cE '^(back\|front)/[^/]+/README.md'` |
+| 7 operações | `operationId` no contrato, em 6 caminhos. | `grep -c 'operationId:' openapi.yaml` e `grep -cE '^  /v1' openapi.yaml` |
+| 8 métodos | Por SDK de servidor: as 7 operações e "todas as páginas". | tabela de métodos de cada README |
+| 5 tipos de origem | Valores de `TipoOrigem`. | `openapi.yaml`, `components.schemas.TipoOrigem` |
+| 4 status | Valores de `Status`. | `openapi.yaml`, `components.schemas.Status` |
+| 8 códigos de erro | Valores de `erro`. | `openapi.yaml`, `components.schemas.Erro` |
+| Limites e timeout | Tamanhos, janela, página; 10 s. | `openapi.yaml`; README de cada SDK para o timeout |
+
+Dependências de produção: seção de dependências do manifesto de cada pasta (`package.json`, `pyproject.toml`, `.csproj`, `go.mod`, `composer.json`, `pom.xml`, `Cargo.toml`). Extensões do próprio runtime e dependências só de desenvolvimento não contam.
+
+## Testes executados
+
+Executados em 05/12/2026, no Windows 11, em um clone limpo. Todos passaram. São testes sem rede externa; **nenhum usa uma instalação real do ZeroDLQ**. As quantidades não se comparam entre linguagens, porque cada uma agrupa os casos de um jeito.
+
+| SDK | Testes | Ambiente | Comando, na pasta do SDK |
+|---|---|---|---|
+| TypeScript | 13 | Node.js 26.12.1 | `npm install && npm run build && npm test` |
+| Python | 24 | Python 3.14.10, Django 6.1.4 | `python -m unittest discover -s tests` (com o pacote e o extra `django` instalados) |
+| C# | 37 | .NET SDK 11.0.100; os mesmos 37 em `net8.0` e `net10.0`, contados uma vez | `dotnet test` |
+| Go | 14 | Go 1.27.4 | `go test -v ./...` |
+| PHP | 16 | PHP 8.3.33 | `php test/client_test.php` |
+| JavaScript (inclui o relay) | 18 | Node.js 26.12.1 | `npm install && npm run build && npm test` |
+| Angular | 3 | Node.js 26.12.1 | `npm install && npm run build && npm test` (compile o JavaScript antes) |
+| **Total** | **125** | | |
+
+### Não executados nesta contagem
+
+| SDK | O que existe | O que o README da pasta declara |
+|---|---|---|
+| Java | 13 métodos `@Test` (`grep -c '@Test' back/java/src/test/java/br/com/thinwork/zerodlq/ZeroDLQTest.java`) | compilado e testado com `javac`; `pom.xml` não validado com Maven |
+| Rust | 19 funções `#[test]` (`grep -h '#\[test\]' back/rust/tests/*.rs back/rust/src/lib.rs back/rust/ffi/src/lib.rs \| wc -l`) | passaram em Linux x86_64 e Windows GNU; MSVC não verificado |
+| Free Pascal e Lazarus | programa de testes próprio em `back/delphi/test` | passando em Win64 |
+| Delphi | o mesmo código de testes | **não compilado nem testado** |
+
+## Comandos de instalação
+
+Conferidos na mesma data, com projetos vazios fora do repositório.
+
+| SDK | Resultado |
+|---|---|
+| TypeScript, JavaScript, Angular | `npm pack` gerou os três `.tgz`; instalação em projeto vazio funcionou. |
+| Python | `pip install "./back/python[django]"` funcionou. |
+| C# | `dotnet pack` e `dotnet add package --source` funcionaram; o projeto compilou. |
+| Go | `go get ...@main` funcionou, buscando direto do GitHub (`GOPROXY=direct`); o caminho pelo proxy público do Go não foi testado. |
+| PHP | instalação por repositório `path` com Composer funcionou. |
+| Rust | a dependência `git` foi resolvida (`cargo generate-lockfile`); não compilada nesta conferência. |
+| Java | **não verificado**: Maven não disponível. |
+| DLL, Delphi, Free Pascal, Lazarus, relay Supabase | **não verificado** nesta conferência. |
