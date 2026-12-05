@@ -47,7 +47,7 @@ Uma integração falha e a evidência fica espalhada entre logs, filas e a memó
 
 | Sem o ZeroDLQ | Com o ZeroDLQ |
 |---|---|
-| Tópicos de DLQ crescem sem dono nem prazo. | Cada falha vira um registro com status: dá para ver o que continua aberto. |
+| Tópicos de DLQ crescem sem dono nem prazo. | Cada falha vira um registro com payload, headers, erro, stack trace e status: dá para ver o que falhou e o que continua aberto. |
 | Falhas de API, SQL e jobs ficam em logs e tabelas diferentes. | Um registro só, no mesmo contrato, para todas as origens. |
 | É um problema ou mil? | Agrupamento por causa, com total e contagem por status. |
 | Ninguém sabe o que foi decidido sobre a falha, nem por quê. | Histórico de cada mudança, com o motivo. |
