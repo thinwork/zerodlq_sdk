@@ -380,6 +380,7 @@ begin
   Api.Batimento;
   Verificar(Contem(Servidor.Chamadas[0].Linha, 'POST /v1/batimento HTTP'), 'batimento');
   Verificar(Servidor.Chamadas[0].Corpo = '', 'batimento sem corpo');
+  Verificar(Servidor.Chamadas[0].TipoConteudo = '', 'batimento sem Content-Type');
 end;
 
 procedure ChamarSistemas;
@@ -439,16 +440,31 @@ begin
   end;
 end;
 
+// Cada grupo isolado: uma exceção inesperada em um não esconde o resultado dos outros.
+procedure Rodar(const ANome: string; const ATeste: TProc);
+begin
+  try
+    Servidor.Zerar;
+    ATeste();
+  except
+    on E: Exception do
+    begin
+      Inc(Falharam);
+      Writeln('FALHOU com exceção em ', ANome, ': ', E.ClassName, ': ', E.Message);
+    end;
+  end;
+end;
+
 begin
   try
     Servidor := TServidorFalso.Create;
     Api := TZeroDLQ.Create(BASE + '/', CHAVE);
     try
-      TestarConstrucao;
-      TestarInclusaoEStatus;
-      TestarGuid;
-      TestarConsultas;
-      TestarErros;
+      Rodar('construção', TestarConstrucao);
+      Rodar('inclusão e status', TestarInclusaoEStatus);
+      Rodar('guid', TestarGuid);
+      Rodar('consultas', TestarConsultas);
+      Rodar('erros', TestarErros);
     finally
       Api.Free;
       Servidor.Free;
