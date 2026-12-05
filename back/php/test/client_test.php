@@ -191,9 +191,14 @@ $testes['http local ignora proxy do ambiente'] = function (): void {
     igual('', $opcoes[CURLOPT_PROXY]);
 };
 
-$testes['só aceita chave zdlq_, sem quebra de linha'] = function (): void {
-    foreach (['', 'aaa.bbb.ccc', 'zdlq_', "zdlq_x\r\nX-Outro: 1", "zdlq_x\n"] as $chave) {
-        lanca(InvalidArgumentException::class, fn () => new ZeroDLQ('https://exemplo.invalid', $chave));
+$testes['chave com espaço, quebra de linha ou controle é recusada sem aparecer na mensagem'] = function (): void {
+    $recusadas = [
+        '', 'aaa.bbb.ccc', 'zdlq_', ' zdlq_segredo', 'zdlq_segredo ', 'zdlq_seg redo', "zdlq_segredo\t", "zdlq_segredo\n",
+        "zdlq_segredo\r\nX-Outro: 1", "zdlq_seg\0redo", "zdlq_seg\x1Bredo", "zdlq_seg\x7Fredo",
+    ];
+    foreach ($recusadas as $chave) {
+        $e = lanca(InvalidArgumentException::class, fn () => new ZeroDLQ('https://exemplo.invalid', $chave));
+        igual('ZeroDLQ: informe a chave zdlq_ do sistema', $e->getMessage());
     }
 };
 
