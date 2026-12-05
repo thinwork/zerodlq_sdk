@@ -235,11 +235,13 @@ Depois rode o `composer update` indicado no [README](../back/laravel/README.md#i
 
 ## FastAPI
 
-Python 3.11 ou superior, FastAPI 0.115 ou superior. Instale os dois **no mesmo comando**:
+Python 3.11 ou superior, FastAPI 0.115 ou superior. Precisa do `git`: o SDK Python vem junto, direto deste repositório, num commit fixado.
 
 ```sh
-pip install ./back/python ./back/fastapi
+pip install ./back/fastapi
 ```
+
+Não passe `./back/python` no mesmo comando: o pip recusa as duas origens.
 
 [README](../back/fastapi/README.md) · [exemplo de uso](uso.md#fastapi)
 
@@ -275,11 +277,14 @@ cd ../nestjs
 npm install && npm run build && npm pack
 ```
 
-No seu projeto, instale **os dois no mesmo comando**:
+No seu projeto, instale **primeiro o SDK** e depois o módulo:
 
 ```sh
-npm install caminho/para/zerodlq-0.1.0.tgz caminho/para/zerodlq-nestjs-0.1.0.tgz
+npm install caminho/para/zerodlq-0.1.0.tgz
+npm install caminho/para/zerodlq-nestjs-0.1.0.tgz
 ```
+
+**Não rode `npm install zerodlq`:** um pacote com esse nome no registro público não é este SDK.
 
 [README](../back/nestjs/README.md) · [exemplo de uso](uso.md#nestjs)
 

@@ -12,12 +12,19 @@
   <a href="#segurança">Segurança</a> ·
   <a href="#números">Números</a> ·
   <a href="#estado-e-roteiro">Estado e roteiro</a> ·
-  <a href="docs/visao-geral.md">Documentação</a>
+  <a href="docs/visao-geral.md">Documentação</a> ·
+  <a href="#sobre-a-thinwork">Thinwork</a>
+</p>
+
+<p align="center">
+  Um produto <a href="https://thinwork.com.br">Thinwork</a> ·
+  <a href="https://zerodlq.com">zerodlq.com</a> ·
+  <a href="mailto:contato@thinwork.com.br">contato@thinwork.com.br</a>
 </p>
 
 O **ZeroDLQ**, da Thinwork, registra e acompanha falhas de integração (dead letter queue): consumidores de fila, mensageria, APIs, SQL e jobs. Ele registra e acompanha; **quem reprocessa é o sistema de origem**.
 
-Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a documentação. O servidor do ZeroDLQ não faz parte dele: para usar os SDKs é preciso uma instalação acessível por HTTPS e uma chave de API.
+Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a documentação. O servidor do ZeroDLQ não faz parte dele: para usar os SDKs é preciso uma instalação acessível por HTTPS e uma chave de API. O ZeroDLQ chega por consultoria: [fale com a Thinwork](#sobre-a-thinwork).
 
 ## Estado e roteiro
 
@@ -278,6 +285,8 @@ verificarToken: (idToken) => getAuth().verifyIdToken(idToken),
 App Check é opcional. A revogação do token não é consultada. Executado no emulador, não em projeto real. [README](back/firebase/README.md).
 </details>
 
+Nos dois casos, `ZeroDLQNavegador` vem do pacote `zerodlq-web`: [gere o arquivo](docs/instalacao.md#javascript-no-navegador) e instale-o, nunca pelo nome.
+
 Outro backend também serve: veja [o que o relay precisa fazer](front/javascript/README.md#o-que-o-seu-backend-relay-precisa-fazer).
 
 ### Criptografia pós-quântica: o que existe hoje
@@ -354,6 +363,25 @@ Acima do limite a API recusa; nada é truncado.
 | [Erros](docs/erros.md) | Códigos e exceções |
 | [Métricas](docs/metricas.md) | Como os números são contados |
 | [openapi.yaml](openapi.yaml) | Contrato da API v1, fonte única |
+
+## Sobre a Thinwork
+
+A **Thinwork Tecnologia da Informação**, de São Paulo, atua com engenharia de software, dados e infraestrutura: consultoria e implementação de soluções, com atenção às conexões entre sistemas, dados e ambientes. O ZeroDLQ é um produto Thinwork.
+
+| Frente | Atuação |
+|---|---|
+| **Software** | Desenvolvimento e evolução de aplicações corporativas, integração de sistemas e soluções financeiras. |
+| **Dados** | Integração, movimentação e reconciliação de dados entre sistemas. |
+| **Infraestrutura** | Ambientes locais, híbridos e em nuvem; DevOps, automação, virtualização e observabilidade. |
+
+**Como o ZeroDLQ chega até você:** por consultoria, em três passos: diagnóstico das suas DLQs, implantação do padrão e painel entregue ao seu time. É *self-hosted*: roda no seu ambiente, e a Thinwork não recebe os registros de falha.
+
+| Para | Onde |
+|---|---|
+| Pedir diagnóstico ou demonstração | [contato@thinwork.com.br](mailto:contato@thinwork.com.br) |
+| Conhecer o produto | [zerodlq.com](https://zerodlq.com) |
+| Conhecer a empresa | [thinwork.com.br](https://thinwork.com.br) |
+| Acompanhar | [LinkedIn](https://www.linkedin.com/company/thinwork-tecnologia) |
 
 ## Licença
 

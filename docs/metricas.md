@@ -56,8 +56,8 @@ Conferidos na mesma data, com projetos vazios fora do repositório.
 | Go | `go get ...@main` funcionou, buscando direto do GitHub (`GOPROXY=direct`); o caminho pelo proxy público do Go não foi testado. |
 | PHP | instalação por repositório `path` com Composer funcionou. |
 | Rust | a dependência `git` foi resolvida (`cargo generate-lockfile`); não compilada nesta conferência. |
-| FastAPI | `pip install ./back/python ./back/fastapi` em ambiente novo funcionou; o middleware importou. |
-| NestJS | os dois `.tgz` instalados em projeto vazio; o módulo importou. |
+| FastAPI | `pip install ./back/fastapi` em ambiente novo funcionou; o pacote importou. |
+| NestJS | os dois `.tgz` instalados em projeto vazio, o SDK primeiro; o módulo importou. |
 | Relay Firebase | `npm run sdk`, `npm install` e `npm run build` funcionaram; não publicado. |
 | Laravel, Spring Boot | **não verificado** nesta conferência: PHP e Maven não disponíveis. |
 | Java | **não verificado**: Maven não disponível. |
