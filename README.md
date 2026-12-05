@@ -150,7 +150,7 @@ Outra linguagem? Use a coluna **Começar** da tabela abaixo.
 
 ## SDKs
 
-Os de servidor oferecem as mesmas oito operações: incluir, alterar status, consultar, consultar todas as páginas, detalhe, agrupadas, batimento e sistemas.
+Os de servidor oferecem os mesmos oito métodos: as sete operações da API (incluir, alterar status, consultar, detalhe, agrupadas, batimento e sistemas) e a consulta de todas as páginas.
 
 ### Servidor
 
@@ -183,7 +183,7 @@ Os de servidor oferecem as mesmas oito operações: incluir, alterar status, con
 
 | Regra | O que os SDKs fazem |
 |---|---|
-| **Só HTTPS** | `http://` é aceito apenas para `localhost`, `127.0.0.1` e `[::1]`. Qualquer outra URL é erro já na construção do cliente. |
+| **Só HTTPS** | `http://` é aceito apenas para `localhost`, `127.0.0.1` e `[::1]`. No navegador também vale caminho relativo. Qualquer outra URL é erro já na construção do cliente. |
 | **Chave fora do front** | Os SDKs de navegador não usam chave e recusam URL, cabeçalho ou corpo que contenha `zdlq_`. |
 | **Sem redirecionamento** | Um 3xx não é seguido, para a credencial não ir a outro endereço. |
 | **Chave protegida** | Os SDKs de servidor recusam chave com espaço, quebra de linha ou caractere de controle, sem repeti-la na mensagem. |
@@ -201,7 +201,7 @@ Ela depende do runtime de cada linguagem **e** de o servidor também oferecê-la
 | Linguagem | O que se sabe | Como |
 |---|---|---|
 | Python | 3.14.10 com OpenSSL 3.5.9 oferece; 3.11.9 com OpenSSL 3.0.13 não. | verificado pelo ClientHello, Windows |
-| PHP | Com libcurl 8.14.1 e OpenSSL 3.5.9, conectou a um servidor de teste que só aceitava o grupo. | verificado no Linux, PHP 8.2 a 8.5 |
+| PHP | Com libcurl 8.14.1 e OpenSSL 3.5.9, conectou a um servidor de teste que só aceitava o grupo. O PHP 8.3 para Windows testado vem com OpenSSL 3.0.21, anterior à 3.5. | verificado no Linux, PHP 8.2 a 8.5 |
 | Rust | O cliente oferece o grupo como primeira opção (rustls 0.23.48). Nenhum handshake com servidor real. | verificado por teste, Linux e Windows GNU |
 | Go | Oferecido por padrão a partir do Go 1.24. | [documentação oficial](https://go.dev/doc/go1.24) |
 | Java | Padrão a partir do JDK 27, não testado nele. No Temurin 21.0.13 não está na lista. | [JEP 527](https://openjdk.org/jeps/527) e verificação no 21 |
