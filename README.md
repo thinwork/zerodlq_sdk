@@ -76,9 +76,7 @@ sequenceDiagram
 ```mermaid
 flowchart TB
     N["Navegador<br/>SDK JavaScript ou Angular"]
-    subgraph B["Seu backend"]
-        R["Relay<br/>valida o JWT<br/>limita o envio<br/>filtra os campos"]
-    end
+    R["Relay no SEU backend<br/>valida o JWT<br/>limita o envio<br/>filtra os campos"]
     A["API ZeroDLQ v1"]
     N -- "HTTPS + JWT do seu usuário" --> R
     R -- "HTTPS + chave zdlq_" --> A
