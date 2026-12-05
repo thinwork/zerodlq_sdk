@@ -4,20 +4,28 @@
 </picture>
 
 <p align="center">
-  <a href="#começo-rápido"><b>Começo rápido</b></a> ·
+  <b>Falhas de integração em um só lugar. Clareza para recuperar o fluxo.</b><br>
+  Para SRE, suporte e sustentação de ambientes com muitos microsserviços.
+</p>
+
+<p align="center">
+  <a href="mailto:contato@thinwork.com.br?subject=Diagn%C3%B3stico%20ZeroDLQ"><img alt="Pedir diagnóstico" src="https://img.shields.io/badge/Pedir_diagn%C3%B3stico-0969da?style=for-the-badge"></a>
+  <a href="#começo-rápido"><img alt="Começo rápido" src="https://img.shields.io/badge/Come%C3%A7o_r%C3%A1pido-57606a?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="#como-começar">Como começar</a> ·
   <a href="#sdks">SDKs</a> ·
-  <a href="#integrações-com-frameworks">Integrações</a> ·
   <a href="#como-funciona">Como funciona</a> ·
   <a href="#autenticação">Autenticação</a> ·
-  <a href="#segurança">Segurança</a> ·
-  <a href="#números">Números</a> ·
-  <a href="#estado-e-roteiro">Estado e roteiro</a> ·
-  <a href="docs/visao-geral.md">Documentação</a> ·
-  <a href="#sobre-a-thinwork">Thinwork</a>
+  <a href="docs/visao-geral.md">Documentação</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml"><img alt="CI na main" src="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="openapi.yaml"><img alt="API v1" src="https://img.shields.io/badge/API-v1-blue"></a>
+  <a href="LICENSE"><img alt="Licença Apache-2.0" src="https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue"></a>
+  <a href="#estado-e-roteiro"><img alt="Pré-lançamento" src="https://img.shields.io/badge/status-pr%C3%A9--lan%C3%A7amento-orange"></a>
 </p>
 
 <p align="center">
@@ -26,41 +34,24 @@
   <a href="mailto:contato@thinwork.com.br">contato@thinwork.com.br</a>
 </p>
 
+> [!IMPORTANT]
+> **Pré-lançamento:** nenhum pacote publicado em registro, e HTTPS contra um servidor real não foi verificado. Veja [Estado e roteiro](#estado-e-roteiro).
+
 O **ZeroDLQ**, da Thinwork, registra e acompanha falhas de integração (dead letter queue): consumidores de fila, mensageria, APIs, SQL e jobs. Ele registra e acompanha; **quem reprocessa é o sistema de origem**.
 
-Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a documentação. O servidor do ZeroDLQ não faz parte dele: para usar os SDKs é preciso uma instalação acessível por HTTPS e uma chave de API. O ZeroDLQ chega por consultoria: [fale com a Thinwork](#sobre-a-thinwork).
-
-## Estado e roteiro
-
-> [!IMPORTANT]
-> **Pré-lançamento.** Leia a tabela antes de usar. Os próximos passos são **planejados**, sem data.
-
-<!-- Única tabela de ressalvas do README: ao verificar um item, altere ou remova a linha. -->
-
-| Assunto | Hoje | Próximo passo |
-|---|---|---|
-| API real | TypeScript, Python, C#, Go, Java, PHP e Rust passaram as oito operações contra uma **instância de teste** da API, por HTTP local, e o envio pelo `relay.ts` chegou a ela. **HTTPS contra um servidor real não foi verificado.** O middleware Django, Angular, Free Pascal, Delphi, a DLL no Windows e as integrações com frameworks não foram testados contra a API. | 🔜 Testar com HTTPS e cobrir o restante |
-| Pacotes | Nada publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io) e não há versão com tag. A instalação é a partir deste repositório; a DLL você mesmo compila. Um pacote em registro com nome igual a um destes **não é deste projeto**. | 🔜 Publicar e criar versões |
-| Integração contínua | O [CI](.github/workflows/ci.yml) roda testes sem rede externa dos SDKs e do relay Supabase e ensaia o empacotamento. **Não cobre Laravel, FastAPI, Spring Boot, NestJS, o relay Firebase nem o Delphi**; o alvo `gnu` do Rust também fica fora. | 🔜 Ampliar a cobertura |
-| Delphi | **Não compilado nem executado** (Free Pascal e Lazarus foram). O que esta página diz sobre ele descreve o código. | 🔜 Compilar e testar |
-| Navegador | JavaScript e Angular **não foram testados em navegador real**. | 🔜 Testar |
-| Relay Supabase | No CI, a entrada passa em `deno check` e roda no Deno com ambiente simulado; **não foi executada** no ambiente local do Supabase nem em um projeto real. | 🔜 Executar |
-| Relay Firebase | Executado no emulador; publicação em projeto real, Secret Manager, ID token de produção e App Check real **não verificados**. | 🔜 Verificar |
-| Laravel | Testado no Linux; Windows, Octane, Horizon e filas em Redis ou SQS **não testados**. | 🔜 Testar |
-| FastAPI | Testado no Windows; Linux, macOS, Python 3.12 e 3.13 e vários workers **não testados**. | 🔜 Testar |
-| Spring Boot | Testado no JDK 17; broker Kafka real, requisições assíncronas, listeners em lote, `@RetryableTopic` e transações Kafka **não testados**. | 🔜 Testar |
-| NestJS | Testado em HTTP; GraphQL e outros contextos **não testados**. | 🔜 Testar |
+Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a documentação. O servidor do ZeroDLQ não faz parte dele: para usar os SDKs é preciso uma instalação acessível por HTTPS e uma chave de API.
 
 ## O problema que ele resolve
 
 Uma integração falha e a evidência fica espalhada entre logs, filas e a memória de quem estava de plantão. O ZeroDLQ dá a cada falha um registro com identificador, status e histórico.
 
-| Pergunta de quem opera | Resposta do ZeroDLQ |
+| Sem o ZeroDLQ | Com o ZeroDLQ |
 |---|---|
-| O que falhou, e com qual conteúdo? | Registro com payload, headers, erro e stack trace. |
-| É um problema ou mil? | Agrupamento das falhas por causa, com total e contagem por status. |
-| Alguém já cuidou disto? | Quatro status com transições definidas. |
-| O que foi feito da última vez? | Histórico de cada mudança, com o motivo. |
+| Tópicos de DLQ crescem sem dono nem prazo. | Cada falha vira um registro com status: dá para ver o que continua aberto. |
+| Falhas de API, SQL e jobs ficam em logs e tabelas diferentes. | Um registro só, no mesmo contrato, para todas as origens. |
+| É um problema ou mil? | Agrupamento por causa, com total e contagem por status. |
+| Ninguém sabe o que foi decidido sobre a falha, nem por quê. | Histórico de cada mudança, com o motivo. |
+| O payload com dado sensível circula em prints e chamados. | A consulta é num só lugar, e a instalação pode mascarar campos de nome conhecido ([texto livre não](docs/uso.md#dado-pessoal)). |
 | Sem registros: está tudo bem ou a captura parou? | Batimento e data do último contato de cada sistema. |
 
 Cinco tipos de origem, todos no mesmo contrato:
@@ -72,6 +63,14 @@ Cinco tipos de origem, todos no mesmo contrato:
 | `api` | método e rota | `id_origem` (request id) |
 | `sql` | tabela ou procedure | `id_origem` (chave da linha) |
 | `job` | nome do job | `id_origem` (id da execução) |
+
+## Como começar
+
+O ZeroDLQ chega por consultoria e é *self-hosted*: roda no seu ambiente, e a Thinwork não recebe os registros de falha.
+
+1. **Diagnóstico das suas DLQs:** onde as falhas ficam hoje, volume, donos e riscos de dados. [Pedir diagnóstico](mailto:contato@thinwork.com.br?subject=Diagn%C3%B3stico%20ZeroDLQ).
+2. **Implantação no seu ambiente:** a Thinwork instala com o seu time e conecta as primeiras origens. É dessa instalação que vêm a URL e a chave de cada sistema.
+3. **Integração e acompanhamento:** o seu código registra as falhas com um [SDK](#sdks) ([começo rápido](#começo-rápido)), e o painel é entregue ao seu time.
 
 ## Como funciona
 
@@ -356,6 +355,26 @@ JWT e troca de chaves híbrida do TLS (X25519MLKEM768): [Autenticação](#autent
 
 Acima do limite a API recusa; nada é truncado.
 
+## Estado e roteiro
+
+**Pré-lançamento.** Leia a tabela antes de usar. Os próximos passos são **planejados**, sem data.
+
+<!-- Única tabela de ressalvas do README: ao verificar um item, altere ou remova a linha (e confira o aviso do topo). -->
+
+| Assunto | Hoje | Próximo passo |
+|---|---|---|
+| API real | TypeScript, Python, C#, Go, Java, PHP e Rust passaram as oito operações contra uma **instância de teste** da API, por HTTP local, e o envio pelo `relay.ts` chegou a ela. **HTTPS contra um servidor real não foi verificado.** O middleware Django, Angular, Free Pascal, Delphi, a DLL no Windows e as integrações com frameworks não foram testados contra a API. | 🔜 Testar com HTTPS e cobrir o restante |
+| Pacotes | Nada publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io) e não há versão com tag. A instalação é a partir deste repositório; a DLL você mesmo compila. Um pacote em registro com nome igual a um destes **não é deste projeto**. | 🔜 Publicar e criar versões |
+| Integração contínua | O [CI](.github/workflows/ci.yml) roda testes sem rede externa dos SDKs e do relay Supabase e ensaia o empacotamento. **Não cobre Laravel, FastAPI, Spring Boot, NestJS, o relay Firebase nem o Delphi**; o alvo `gnu` do Rust também fica fora. | 🔜 Ampliar a cobertura |
+| Delphi | **Não compilado nem executado** (Free Pascal e Lazarus foram). O que esta página diz sobre ele descreve o código. | 🔜 Compilar e testar |
+| Navegador | JavaScript e Angular **não foram testados em navegador real**. | 🔜 Testar |
+| Relay Supabase | No CI, a entrada passa em `deno check` e roda no Deno com ambiente simulado; **não foi executada** no ambiente local do Supabase nem em um projeto real. | 🔜 Executar |
+| Relay Firebase | Executado no emulador; publicação em projeto real, Secret Manager, ID token de produção e App Check real **não verificados**. | 🔜 Verificar |
+| Laravel | Testado no Linux; Windows, Octane, Horizon e filas em Redis ou SQS **não testados**. | 🔜 Testar |
+| FastAPI | Testado no Windows; Linux, macOS, Python 3.12 e 3.13 e vários workers **não testados**. | 🔜 Testar |
+| Spring Boot | Testado no JDK 17; broker Kafka real, requisições assíncronas, listeners em lote, `@RetryableTopic` e transações Kafka **não testados**. | 🔜 Testar |
+| NestJS | Testado em HTTP; GraphQL e outros contextos **não testados**. | 🔜 Testar |
+
 ## Documentação
 
 | Documento | Conteúdo |
@@ -378,7 +397,7 @@ A **Thinwork Tecnologia da Informação**, de São Paulo, atua com engenharia de
 | **Dados** | Integração, movimentação e reconciliação de dados entre sistemas. |
 | **Infraestrutura** | Ambientes locais, híbridos e em nuvem; DevOps, automação, virtualização e observabilidade. |
 
-**Como o ZeroDLQ chega até você:** por consultoria, em três passos: diagnóstico das suas DLQs, implantação do padrão e painel entregue ao seu time. É *self-hosted*: roda no seu ambiente, e a Thinwork não recebe os registros de falha.
+**Como o ZeroDLQ chega até você:** por consultoria; veja [Como começar](#como-começar).
 
 | Para | Onde |
 |---|---|
