@@ -255,7 +255,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = "Stop"
-          $fpc = "C:\lazaruspc.2.2in_64-win64pc.exe"
+          $fpc = "C:/lazarus/fpc/3.2.2/bin/x86_64-win64/fpc.exe"
           & $fpc -iV -iTO -iTP
           Set-Location back/delphi/test
           & $fpc -B ZeroDLQTestsFPC.lpr
