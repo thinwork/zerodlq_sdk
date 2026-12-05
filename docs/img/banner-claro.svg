@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="ZeroDLQ: falhas de integração registradas, agrupadas e acompanhadas" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0.5" y="0.5" width="1199" height="339" rx="18" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="64" y="58" width="6" height="74" rx="3" fill="#0f766e"/>
+<text x="92" y="120" font-size="72" font-weight="700" fill="#1f2328" text-anchor="start">ZeroDLQ</text>
+<text x="64" y="180" font-size="30" font-weight="400" fill="#1f2328" text-anchor="start">Falhas de integração registradas, agrupadas e acompanhadas.</text>
+<text x="64" y="216" font-size="20" font-weight="400" fill="#59636e" text-anchor="start">SDKs da API v1 · dead letter queue · Apache-2.0</text>
+<rect x="64" y="254" width="226" height="52" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="177" y="287" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">Sua aplicação</text>
+<path d="M300 280h34m-9-7 9 7-9 7" fill="none" stroke="#0f766e" stroke-width="2.5"/>
+<rect x="346" y="254" width="226" height="52" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="459" y="287" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">SDK ZeroDLQ</text>
+<path d="M582 280h34m-9-7 9 7-9 7" fill="none" stroke="#0f766e" stroke-width="2.5"/>
+<rect x="628" y="254" width="226" height="52" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="741" y="287" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">API v1</text>
+<path d="M864 280h34m-9-7 9 7-9 7" fill="none" stroke="#0f766e" stroke-width="2.5"/>
+<rect x="910" y="254" width="226" height="52" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="1023" y="287" font-size="19" font-weight="600" fill="#1f2328" text-anchor="middle">Acompanhamento</text>
+</svg>

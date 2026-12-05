@@ -28,4 +28,8 @@ Para registrar falhas, use a chave de sistema. Um sistema pode ter mais de uma c
 - Use sempre HTTPS.
 - Chave exposta deve ser revogada por quem administra a instalação.
 
+## No navegador
+
+Os SDKs de navegador não usam chave. A falha vai para um endpoint do seu backend (relay), que valida o JWT do usuário do seu aplicativo e só então chama a API com a chave. A API v1 não aceita o JWT no lugar da chave. Veja o [fluxo](../README.md#navegador-a-chave-nunca-sai-do-seu-backend) e [o que o relay precisa fazer](../front/javascript/README.md#o-que-o-seu-backend-relay-precisa-fazer).
+
 Sem chave válida, qualquer endpoint responde `401 nao_autenticado`.

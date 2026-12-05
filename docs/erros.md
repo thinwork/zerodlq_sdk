@@ -23,9 +23,27 @@
 | 500 | `interno` | Qualquer outro erro. | Guardar a falha e investigar. |
 | 503 | `indisponivel` | Serviço temporariamente indisponível. | Tentar mais tarde. |
 
-## No SDK TypeScript
+## Nos SDKs de servidor
 
-Resposta de erro vira `ZeroDLQError` (`status`, `erro`, `message`, `campos`). Resposta que não é JSON, por exemplo uma página de proxy, vira `erro: "interno"`. Falha de rede e timeout saem como o erro nativo do `fetch`.
+| SDK | A API respondeu com erro | Rede, TLS ou timeout |
+|---|---|---|
+| TypeScript | `ZeroDLQError` | erro nativo do `fetch` |
+| Python | `ZeroDLQError` | `OSError` (às vezes `http.client.HTTPException`) |
+| Java | `ZeroDLQException` | `UncheckedIOException` |
+| C# | `ZeroDLQException` | `HttpRequestException`, `TaskCanceledException` |
+| Go | `*ErroAPI` | erro nativo de `net/http` |
+| PHP | `ZeroDLQException` | `TransporteException` |
+| Rust | `Erro::Api` | `Erro::Rede` |
+| Free Pascal e Lazarus | `EZeroDLQ` | `EZeroDLQTransporte` |
+| Delphi (não compilado) | `EZeroDLQ` | exceção nativa da RTL |
+
+O erro da API traz status HTTP, `erro`, mensagem e `campos`. Resposta que não é a esperada, por exemplo uma página de proxy ou um redirecionamento, vira erro da API (`erro` igual a `interno` quando o corpo não é o JSON de erro).
+
+URL, chave ou guid inválidos são recusados pelo próprio SDK, antes de qualquer requisição; o tipo da exceção está no README de cada pasta.
+
+## No navegador
+
+`enviar` nunca rejeita: devolve `true` ou `false`, e a opção `aoNaoEnviar` recebe o motivo. Só a construção do cliente com configuração insegura lança erro.
 
 ## Se o registro falhar
 
