@@ -9,11 +9,12 @@ Auto-configuração do [SDK Java](../java) para aplicações **Spring Boot**: cr
 | Spring Boot | Java | Situação |
 |---|---|---|
 | 4.2.0 | 17 | Compilado, testado e experimentado com Tomcat. |
-| 3.5.16 | 17 | Testado e experimentado com Tomcat. |
+| 3.5.16 | 17 | Recompilado com `-Dspring-boot.version=3.5.16`, testado e experimentado com Tomcat. |
 
 - Java 17 é o mínimo do Spring Boot [4.2](https://docs.spring.io/spring-boot/system-requirements.html) e [3.5](https://docs.spring.io/spring-boot/3.5/system-requirements.html).
+- O jar gerado sem essa opção é compilado contra o 4.2.0 e **não** foi rodado numa aplicação 3.5: para 3.5, instale com ela.
 - Só rodamos no JDK 17. Outras versões de Java e de Spring Boot não foram testadas.
-- Segundo a [Spring](https://spring.io/projects/spring-boot#support), o suporte de código aberto da linha 3.5 terminou em 30/06/2026.
+- Segundo a [API de gerações da Spring](https://api.spring.io/projects/spring-boot/generations), o suporte de código aberto da linha 3.5 terminou em 30/06/2026.
 - Web: somente servlet (Spring MVC). WebFlux não é coberto.
 
 ## Instalação
@@ -53,6 +54,8 @@ zerodlq.chave=${ZERODLQ_CHAVE}
 | `zerodlq.web.cabecalho-id` | nenhum | Cabeçalho usado como `id_origem` (por exemplo `X-Request-Id`). Sem ele, um UUID novo. |
 | `zerodlq.kafka.habilitado` | `false` | Registra o registro Kafka com tentativas esgotadas. |
 | `zerodlq.kafka.incluir-payload` | `false` | Envia o valor e a chave do registro. |
+
+Para desligar (em desenvolvimento, por exemplo), deixe `zerodlq.url` **ausente**: vazia, ela ainda ativa o starter e a aplicação não sobe.
 
 Com `url` definida e chave ausente ou inválida, a aplicação não sobe. A chave não aparece na mensagem de erro.
 
