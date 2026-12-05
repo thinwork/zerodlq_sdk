@@ -84,7 +84,8 @@ def conferir(condicao, detalhe=""):
 
 
 def main():
-    padrao = Path(__file__).parents[2] / "target" / "release" / "zerodlq.dll"
+    nome = "zerodlq.dll" if sys.platform == "win32" else "libzerodlq.so"
+    padrao = Path(__file__).resolve().parents[2] / "target" / "release" / nome
     dll = carregar(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else padrao)
 
     def chamar(nome, *argumentos):
@@ -109,6 +110,9 @@ def main():
     codigo, erro = chamar("criar", {"url": "http://zerodlq.exemplo.invalid", "chave": CHAVE},
                           c.byref(cliente))
     conferir(codigo == ERRO_ENTRADA and not cliente.value, erro)
+    for ruim in ["zdlq_xxxx xxxx", "zdlq_xxxx\n", "zdlq_xxxx\u0001", "zdlq_xxxx\u0000"]:
+        codigo, erro = chamar("criar", {"url": url, "chave": ruim}, c.byref(cliente))
+        conferir(codigo == ERRO_ENTRADA and not cliente.value and "zdlq_xxxx" not in erro["mensagem"], erro)
     codigo, erro = chamar("criar", {"url": url, "chave": CHAVE, "timeout_ms": 5000}, c.byref(cliente))
     conferir(codigo == OK and cliente.value and erro is None, erro)
 

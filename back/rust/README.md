@@ -11,7 +11,7 @@ SDK de **servidor** da API v1 do ZeroDLQ (registro de falhas de integração, DL
 | `include/zerodlq.h` | Cabeçalho C, com as regras de memória e de threads. |
 | `exemplos/`, `ffi/exemplos/` | Rust; C e Delphi. |
 
-Requer Rust 1.85 ou superior. No Windows, também as Build Tools do Visual Studio com a carga "Desenvolvimento para desktop com C++" **incluindo o Windows SDK**.
+Testado com Rust 1.100.1; versões anteriores não foram verificadas. No Windows são necessárias as Build Tools do Visual Studio com a carga "Desenvolvimento para desktop com C++" **incluindo o Windows SDK**.
 
 ## Instalação (Rust)
 
@@ -95,7 +95,7 @@ A DLL é **somente de 64 bits**. Processo de 32 bits não a carrega, e isso incl
 
 O TLS é o do [rustls](https://github.com/rustls/rustls), com o provedor criptográfico aws-lc-rs; os certificados são validados pelo repositório do sistema operacional. Não há opção para desligar a validação, e o SDK não fixa curvas, cifras nem versão de TLS. Se a sua aplicação instalar outro `CryptoProvider` como padrão do processo, é ele que vale.
 
-Com o provedor padrão e o recurso `prefer-post-quantum` do rustls (ligado no `Cargo.toml`), o teste `client_hello_oferece_x25519mlkem768` confere que o cliente oferece o grupo híbrido X25519MLKEM768 como primeira opção. O que o teste verifica é a oferta: a troca só acontece se o servidor também oferecer o grupo, e nenhum handshake com servidor real foi testado.
+Com o provedor padrão e o recurso `prefer-post-quantum` do rustls (ligado no `Cargo.toml`), o teste `client_hello_oferece_x25519mlkem768` confere que o cliente oferece o grupo híbrido X25519MLKEM768 como primeira opção. O que o teste verifica é a oferta: a troca só acontece se o servidor também oferecer o grupo, e nenhum handshake com servidor real foi testado. Verificado com rustls 0.23.48 e aws-lc-rs 1.19.0 (versões do `Cargo.lock`) em Linux x86_64; no Windows o teste ainda não foi executado.
 
 ## Desenvolvimento
 
@@ -112,5 +112,7 @@ python ffi/testes/testar_dll.py
 ```
 
 Os testes não usam rede externa: sobem um servidor falso em `127.0.0.1`.
+
+**Estado:** testes, build release e chamada de fora conferidos em Linux x86_64 (a mesma interface sai como `libzerodlq.so`). O build da `zerodlq.dll` no Windows ainda não foi feito.
 
 Licença: Apache-2.0.

@@ -385,13 +385,31 @@ fn so_aceita_https_ou_http_na_propria_maquina() {
 }
 
 #[test]
+fn chave_com_espaco_quebra_de_linha_ou_controle_e_recusada_sem_aparecer() {
+    for chave in [
+        "",
+        " ",
+        "zdlq_xxxx xxxx",
+        " zdlq_xxxx",
+        "zdlq_xxxx\n",
+        "zdlq_xxxx\r\nx: y",
+        "zdlq_xxxx\t",
+        "zdlq_xxxx\0",
+        "zdlq_xxxx\x7f",
+        "zdlq_xxxxé",
+    ] {
+        let e = ZeroDLQ::new("https://zerodlq.exemplo.invalid", chave).unwrap_err();
+        assert!(matches!(e, Erro::Entrada(_)), "{chave:?}");
+        assert!(!format!("{e} {e:?}").contains("zdlq_xxxx"), "{chave:?}");
+    }
+}
+
+#[test]
 fn a_chave_nao_aparece_em_debug_nem_em_erro() {
     let api = ZeroDLQ::new("http://127.0.0.1:1", CHAVE).unwrap();
     assert!(!format!("{api:?}").contains(CHAVE));
     let e = api.batimento().unwrap_err();
     assert!(!format!("{e} {e:?}").contains(CHAVE));
-    let e = ZeroDLQ::new("https://zerodlq.exemplo.invalid", "zdlq_xxxx\r\nx: y").unwrap_err();
-    assert!(!format!("{e} {e:?}").contains("zdlq_xxxx"));
 }
 
 /// Confere o que o SDK realmente oferece no ClientHello, com os padrões das dependências.
