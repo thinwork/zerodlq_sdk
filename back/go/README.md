@@ -36,6 +36,8 @@ falha, err := cliente.IncluirFalha(ctx, zerodlq.NovaFalha{
 })
 ```
 
+O SDK envia as datas (`OcorridoEm`, `De`, `Ate`) com microssegundos.
+
 Os campos têm os nomes do contrato (`openapi.yaml`), na grafia do Go: `erro_mensagem` é `ErroMensagem`. O `*Cliente` pode ser compartilhado entre goroutines.
 
 | Método | Faz |
@@ -131,3 +133,5 @@ Os outros: `alterar-status <guid>`, `consultar-e-detalhar`, `falhas-agrupadas`, 
 go vet ./...
 go test ./...   # sem rede externa: servidor local com httptest
 ```
+
+**Verificado:** `go vet` e `go test -race` no CI com Go 1.24.0 e 1.27.4 (Linux); as oito operações contra uma instância de teste da API (Go 1.27, Linux, HTTP local). Não verificado: HTTPS contra um servidor real.

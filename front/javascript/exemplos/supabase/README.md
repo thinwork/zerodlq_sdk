@@ -2,7 +2,7 @@
 
 Recebe a falha do navegador, valida o JWT do usuário do Supabase e a repassa ao ZeroDLQ com o SDK de servidor. A chave fica nos *secrets* do projeto.
 
-> **Estado:** as regras do relay (`relay.ts`) têm testes em Node.js. A entrada (`index.ts`) foi conferida uma vez em Node.js com `@supabase/server` 1.10.0, `Deno.env` simulado e chaves de teste geradas na hora. A função **não foi executada** no Deno, no ambiente local do Supabase nem em um projeto real. Teste no seu projeto antes de usar.
+> **Estado:** as regras do relay (`relay.ts`) têm testes em Node.js. No CI, a entrada (`index.ts`) passa em `deno check` e é executada no Deno por [entrada_teste.ts](entrada_teste.ts), com ambiente simulado, chaves geradas na hora e um ZeroDLQ falso. A função **não foi executada** no ambiente local do Supabase nem em um projeto real. Teste no seu projeto antes de usar.
 
 | Arquivo | O que tem |
 |---|---|

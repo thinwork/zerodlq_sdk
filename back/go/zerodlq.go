@@ -284,6 +284,7 @@ func validarURL(texto string) (string, error) {
 // IncluirFalha registra uma falha. Não é repetida automaticamente: a API aceita duplicata.
 func (c *Cliente) IncluirFalha(ctx context.Context, falha NovaFalha) (FalhaIncluida, error) {
 	var r FalhaIncluida
+	falha.OcorridoEm = falha.OcorridoEm.Truncate(time.Microsecond)
 	err := c.requisitar(ctx, http.MethodPost, "/v1/mensagens", falha, &r)
 	return r, err
 }
@@ -436,13 +437,18 @@ func validarGUID(guid string) error {
 	return nil
 }
 
+// A API recusa fração em nanossegundos, que time.Now() pode trazer.
+func data(t time.Time) string {
+	return t.Truncate(time.Microsecond).Format(time.RFC3339Nano)
+}
+
 func (f FiltrosComuns) valores() url.Values {
 	q := url.Values{}
 	if !f.De.IsZero() {
-		q.Set("de", f.De.Format(time.RFC3339Nano))
+		q.Set("de", data(f.De))
 	}
 	if !f.Ate.IsZero() {
-		q.Set("ate", f.Ate.Format(time.RFC3339Nano))
+		q.Set("ate", data(f.Ate))
 	}
 	if len(f.Status) > 0 {
 		lista := make([]string, len(f.Status))
