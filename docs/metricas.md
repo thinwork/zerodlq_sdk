@@ -38,7 +38,7 @@ Executados em 05/12/2026, no Windows 11, em um clone limpo. Todos passaram. São
 | SDK | O que existe | O que o README da pasta declara |
 |---|---|---|
 | Java | 13 métodos `@Test` (`grep -c '@Test' back/java/src/test/java/br/com/thinwork/zerodlq/ZeroDLQTest.java`) | compilado e testado com `javac`; `pom.xml` não validado com Maven |
-| Rust | 19 funções `#[test]` (`grep -h '#\[test\]' back/rust/tests/*.rs back/rust/src/lib.rs back/rust/ffi/src/lib.rs \| wc -l`) | passaram em Linux x86_64 e Windows GNU; MSVC não verificado |
+| Rust | 19 funções `#[test]` (`grep -h '#\[test\]' back/rust/tests/*.rs back/rust/src/lib.rs back/rust/ffi/src/lib.rs \| wc -l`) | passaram em Linux x86_64 e Windows x64, MSVC e GNU (commit `0eb3352`) |
 | Free Pascal e Lazarus | programa de testes próprio em `back/delphi/test` | passando em Win64 |
 | Delphi | o mesmo código de testes | **não compilado nem testado** |
 

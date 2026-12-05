@@ -140,8 +140,6 @@ Testado com Rust 1.100.1. No Windows são necessárias as Build Tools do Visual 
 zerodlq = { git = "https://github.com/thinwrok/zerodlq_sdk" }
 ```
 
-> O alvo Windows MSVC **não foi verificado**.
-
 [README](../back/rust/README.md) · [exemplo de uso](uso.md#rust)
 
 ## zerodlq.dll

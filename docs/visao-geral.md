@@ -32,7 +32,7 @@ Os status 3 e 4 são finais.
 | Go | [back/go](../back/go/) | Testes passando, sem versão com tag |
 | PHP | [back/php](../back/php/) | Testes passando |
 | Java | [back/java](../back/java/) | Testado com `javac`; `pom.xml` não validado com Maven |
-| Rust e `zerodlq.dll` | [back/rust](../back/rust/) | Alvo Windows MSVC não verificado |
+| Rust e `zerodlq.dll` | [back/rust](../back/rust/) | Testado em Linux e Windows x64 (MSVC e GNU) |
 | Free Pascal e Lazarus | [back/delphi](../back/delphi/) | Testes passando em Win64 |
 | Delphi | [back/delphi](../back/delphi/) | **Não compilado nem testado** |
 | JavaScript no navegador | [front/javascript](../front/javascript/) | Testes passando |

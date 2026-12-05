@@ -9,7 +9,7 @@
   <a href="#como-funciona">Como funciona</a> ·
   <a href="#segurança">Segurança</a> ·
   <a href="#números">Números</a> ·
-  <a href="#roteiro">Roteiro</a> ·
+  <a href="#estado-e-roteiro">Estado e roteiro</a> ·
   <a href="docs/visao-geral.md">Documentação</a>
 </p>
 
@@ -17,15 +17,21 @@ O **ZeroDLQ**, da Thinwork, registra e acompanha falhas de integração (dead le
 
 Este repositório tem os SDKs da [API HTTP v1](openapi.yaml), o contrato e a documentação. O servidor do ZeroDLQ não faz parte dele: para usar os SDKs é preciso uma instalação acessível por HTTPS e uma chave de API.
 
+## Estado e roteiro
+
 > [!IMPORTANT]
-> **Estado atual: pré-lançamento.**
-> - Nenhum pacote foi publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io). A instalação é a partir deste repositório.
-> - **Nada foi testado contra uma instalação real do ZeroDLQ.** Os testes automatizados rodam sem rede externa.
-> - **Delphi não foi compilado nem executado** (Free Pascal e Lazarus foram).
-> - **Rust no alvo Windows MSVC não foi verificado.**
-> - **A Edge Function do relay Supabase não foi executada** no Deno nem no Supabase.
-> - **O `pom.xml` do Java não foi validado com Maven.**
-> - Não há integração contínua (CI).
+> **Pré-lançamento.** Leia a tabela antes de usar. Os próximos passos são **planejados**, sem data.
+
+<!-- Única tabela de ressalvas do README: ao verificar um item, altere ou remova a linha. -->
+
+| Assunto | Hoje | Próximo passo |
+|---|---|---|
+| API real | **Nada foi testado contra uma instalação real do ZeroDLQ.** Os testes automatizados rodam sem rede externa. | 🔜 Testar os SDKs contra uma instalação |
+| Pacotes | Nada publicado em registro (npm, PyPI, NuGet, Maven Central, Packagist, crates.io) e não há versão com tag. A instalação é a partir deste repositório; a DLL você mesmo compila. | 🔜 Publicar e criar versões |
+| Integração contínua | Não há. | 🔜 Criar |
+| Delphi | **Não compilado nem executado** (Free Pascal e Lazarus foram). O que esta página diz sobre ele descreve o código. | 🔜 Compilar e testar |
+| Java | Testado com `javac`; o `pom.xml` **não foi validado com Maven**. | 🔜 Validar |
+| Relay Supabase | Regras testadas em Node.js; a Edge Function **não foi executada** no Deno nem no Supabase. | 🔜 Executar |
 
 ## O problema que ele resolve
 
@@ -161,11 +167,11 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 | [C# / .NET](back/csharp/) | .NET 8 ou 10 ¹ | nenhuma | ✅ testes passando nos dois alvos | [instalar](docs/instalacao.md#c-e-net) · [usar](docs/uso.md#c-e-net) |
 | [Go](back/go/) | Go 1.24+ | nenhuma | ✅ testes passando · sem versão com tag | [instalar](docs/instalacao.md#go) · [usar](docs/uso.md#go) |
 | [PHP](back/php/) | PHP 8.2+ com `curl` e `json` | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#php) · [usar](docs/uso.md#php) |
-| [Java](back/java/) | Java 11+ | Gson | ⚠️ testado com `javac`; `pom.xml` não validado com Maven | [instalar](docs/instalacao.md#java) · [usar](docs/uso.md#java) |
-| [Rust](back/rust/) | testado com Rust 1.100.1 | ureq, rustls, aws-lc-rs, serde, serde_json | ⚠️ testes passaram em Linux e Windows GNU; **MSVC não verificado** | [instalar](docs/instalacao.md#rust) · [usar](docs/uso.md#rust) |
-| [`zerodlq.dll`](back/rust/) (interface C) | Windows x64 | gerada do SDK Rust | ⚠️ você compila: não há binário publicado | [instalar](docs/instalacao.md#zerodlqdll) |
+| [Java](back/java/) | Java 11+ | Gson | ⚠️ testado com `javac` · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#java) · [usar](docs/uso.md#java) |
+| [Rust](back/rust/) | testado com Rust 1.100.1 | ureq, rustls, aws-lc-rs, serde, serde_json | ✅ testes passando em Linux e Windows (MSVC e GNU) | [instalar](docs/instalacao.md#rust) · [usar](docs/uso.md#rust) |
+| [`zerodlq.dll`](back/rust/) (interface C) | Windows x64 | gerada do SDK Rust | ✅ chamada testada no Windows (MSVC e GNU) · você compila | [instalar](docs/instalacao.md#zerodlqdll) |
 | [Free Pascal e Lazarus](back/delphi/) | FPC 3.2.2, Windows | nenhuma | ✅ testes passando em Win64 | [instalar](docs/instalacao.md#delphi-free-pascal-e-lazarus) · [usar](docs/uso.md#delphi-free-pascal-e-lazarus) |
-| [Delphi](back/delphi/) | 10.4+ (não conferido) | nenhuma | ⛔ **não compilado nem testado** | [instalar](docs/instalacao.md#delphi-free-pascal-e-lazarus) |
+| [Delphi](back/delphi/) | 10.4+ (não conferido) | nenhuma | ⛔ [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#delphi-free-pascal-e-lazarus) |
 
 ¹ O suporte da Microsoft ao .NET 8 terminou em 10/11/2026; prefira o .NET 10.
 
@@ -175,9 +181,9 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 |---|---|---|---|---|
 | [JavaScript / TypeScript](front/javascript/) | `fetch` e `AbortSignal.timeout` | nenhuma | ✅ testes passando | [instalar](docs/instalacao.md#javascript-no-navegador) · [usar](docs/uso.md#javascript-no-navegador) |
 | [Angular](front/angular/) | Angular 22 | `@angular/core` e o SDK JavaScript | ✅ testes passando | [instalar](docs/instalacao.md#angular) · [usar](docs/uso.md#angular) |
-| [Relay Supabase](front/javascript/exemplos/supabase/) (exemplo) | Supabase Edge Functions | `@supabase/server` | ⚠️ regras testadas em Node.js; **função não executada** | [instalar](docs/instalacao.md#relay-supabase) |
+| [Relay Supabase](front/javascript/exemplos/supabase/) (exemplo) | Supabase Edge Functions | `@supabase/server` | ⚠️ regras testadas em Node.js · [ver estado](#estado-e-roteiro) | [instalar](docs/instalacao.md#relay-supabase) |
 
-"Testes passando" quer dizer testes sem rede externa, nunca contra a API real. Onde e quantos: [docs/metricas.md](docs/metricas.md).
+"Testes passando" quer dizer testes sem rede externa ([estado](#estado-e-roteiro)). Onde e quantos: [docs/metricas.md](docs/metricas.md).
 
 ## Segurança
 
@@ -190,8 +196,6 @@ Os de servidor oferecem os mesmos oito métodos: as sete operações da API (inc
 | **Transporte do runtime** | Nada de criptografia própria: o TLS é o da plataforma (no Rust, rustls com aws-lc-rs). Não fixam versão, cifra nem curva, e não há opção para desligar a validação do certificado. Quem substituir o transporte, onde o SDK permite, passa a responder por isso. |
 | **Sem repetição automática** | A inclusão aceita duplicata; reenviar depois de um timeout cria um segundo registro. |
 
-As linhas sobre o Delphi descrevem o código, que ainda não foi executado.
-
 > **Dado pessoal:** envie o mínimo e mascare antes. A instalação pode mascarar campos sensíveis de nome conhecido, mas texto livre, base64, `erro_mensagem` e `stack_trace` não são mascarados. [Detalhes](docs/uso.md#dado-pessoal).
 
 ### Troca de chaves híbrida (X25519MLKEM768)
@@ -202,7 +206,7 @@ Ela depende do runtime de cada linguagem **e** de o servidor também oferecê-la
 |---|---|---|
 | Python | 3.14.10 com OpenSSL 3.5.9 oferece; 3.11.9 com OpenSSL 3.0.13 não. | verificado pelo ClientHello, Windows |
 | PHP | Com libcurl 8.14.1 e OpenSSL 3.5.9, conectou a um servidor de teste que só aceitava o grupo. O PHP 8.3 para Windows testado vem com OpenSSL 3.0.21, anterior à 3.5. | verificado no Linux, PHP 8.2 a 8.5 |
-| Rust | O cliente oferece o grupo como primeira opção (rustls 0.23.48). Nenhum handshake com servidor real. | verificado por teste, Linux e Windows GNU |
+| Rust | O cliente oferece o grupo como primeira opção (rustls 0.23.48). Nenhum handshake com servidor real. | verificado por teste, Linux e Windows (MSVC e GNU) |
 | Go | Oferecido por padrão a partir do Go 1.24. | [documentação oficial](https://go.dev/doc/go1.24) |
 | Java | Padrão a partir do JDK 27, não testado nele. No Temurin 21.0.13 não está na lista. | [JEP 527](https://openjdk.org/jeps/527) e verificação no 21 |
 | Node.js, .NET, navegadores, Free Pascal, Delphi | Não verificado. | |
@@ -214,7 +218,7 @@ Ela depende do runtime de cada linguagem **e** de o servidor também oferecê-la
   <img alt="10 SDKs, 7 operações na API, 5 tipos de origem, 4 status no ciclo, 125 testes executados" src="docs/img/numeros-claro.svg" width="100%">
 </picture>
 
-<sub>* 125 testes de TypeScript, Python, C#, Go, PHP, JavaScript e Angular, executados em 05/12/2026 no Windows 11. Java, Rust, Free Pascal e Delphi não entram na soma. Delphi conta como um dos 10 SDKs (pasta `back/delphi`), mesmo sem ter sido compilado. <a href="docs/metricas.md">Como cada número foi contado</a>.</sub>
+<sub>* 125 testes de TypeScript, Python, C#, Go, PHP, JavaScript e Angular, executados em 05/12/2026 no Windows 11. Java, Rust, Free Pascal e Delphi não entram na soma. Delphi conta como um dos 10 SDKs (pasta `back/delphi`; veja o [estado](#estado-e-roteiro)). <a href="docs/metricas.md">Como cada número foi contado</a>.</sub>
 
 | Limite do contrato | Valor |
 |---|---|
@@ -226,20 +230,6 @@ Ela depende do runtime de cada linguagem **e** de o servidor também oferecê-la
 | Timeout padrão dos SDKs | 10 s |
 
 Acima do limite a API recusa; nada é truncado.
-
-## Roteiro
-
-O que ainda falta. Tudo aqui é **planejado**, sem data.
-
-| Item | Situação |
-|---|---|
-| Testar os SDKs contra uma instalação real do ZeroDLQ | 🔜 Planejado |
-| Compilar e testar no Delphi | 🔜 Planejado |
-| Verificar o Rust e a DLL no alvo Windows MSVC | 🔜 Planejado |
-| Executar a Edge Function no Deno e no Supabase | 🔜 Planejado |
-| Validar o `pom.xml` com Maven | 🔜 Planejado |
-| Integração contínua | 🔜 Planejado |
-| Publicar os pacotes nos registros e criar versões com tag | 🔜 Planejado |
 
 ## Documentação
 
