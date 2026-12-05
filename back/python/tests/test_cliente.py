@@ -160,7 +160,8 @@ class Seguranca(unittest.TestCase):
                 ZeroDLQ(url=url, chave=CHAVE)
 
     def test_chave_invalida_e_recusada_sem_aparecer_no_erro(self):
-        for chave in ["zdlq_xxxxxxxx\n", "zdlq_xxxxxxxx\r\nX: 1", "zdlq_xxxx xxxx", "zdlq_xxxxxxxxç"]:
+        sufixos = ["\n", "\r", "\r\n", "\r\nX: 1", "\t", " ", "\x00", "\x1f", "\x7f", "\x85", "ç"]
+        for chave in [" zdlq_xxxxxxxx", "zdlq_xxxx xxxx", *("zdlq_xxxxxxxx" + s for s in sufixos)]:
             with self.assertRaises(ValueError) as captura:
                 ZeroDLQ(url="https://zerodlq.exemplo.invalid", chave=chave)
             self.assertNotIn("zdlq_", str(captura.exception))

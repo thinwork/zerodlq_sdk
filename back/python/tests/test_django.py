@@ -1,5 +1,6 @@
 import asyncio
 import json
+import traceback
 import unittest
 
 try:
@@ -170,6 +171,15 @@ class Middleware(unittest.TestCase):
                     cliente()
                 with self.assertRaises(ImproperlyConfigured):
                     ZeroDLQMiddleware(lambda r: None)
+
+    def test_chave_com_quebra_de_linha_nao_aparece_no_erro(self):
+        chave = CHAVE + "\r\n"
+        with override_settings(ZERODLQ={"URL": self.falso.url, "API_KEY": chave}):
+            for construir in (cliente, lambda: ZeroDLQMiddleware(lambda r: None)):
+                with self.assertRaises(ImproperlyConfigured) as captura:
+                    construir()
+                # A mensagem e a cadeia de causas, como sairiam num log.
+                self.assertNotIn(CHAVE, "".join(traceback.format_exception(captura.exception)))
 
     def test_django_oculta_a_chave_nos_relatorios_de_erro(self):
         self.configurar()
