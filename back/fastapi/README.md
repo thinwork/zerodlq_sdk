@@ -6,13 +6,17 @@ Middleware ASGI que registra no ZeroDLQ a exceção não tratada de uma requisi�
 
 ## Instalação
 
-Nem `zerodlq` nem `zerodlq-fastapi` estão publicados no PyPI. Instale os dois a partir deste repositório, **no mesmo comando**:
+Nem `zerodlq` nem `zerodlq-fastapi` estão publicados no PyPI. Instale a partir deste repositório (precisa do `git`):
 
 ```sh
-pip install ./back/python ./back/fastapi
+pip install "zerodlq-fastapi @ git+https://github.com/thinwrok/zerodlq_sdk#subdirectory=back/fastapi"
 ```
 
-Não instale esses nomes a partir de um índice de pacotes: um pacote com o mesmo nome lá não é deste projeto.
+Ou, de um clone: `pip install ./back/fastapi`.
+
+O SDK Python (`zerodlq`) vem junto, direto deste repositório, num commit fixado no [pyproject.toml](pyproject.toml); o pip não o procura no índice. Por isso não passe `./back/python` no mesmo comando: o pip recusa as duas origens. Isso muda quando o pacote for publicado.
+
+Não instale `zerodlq` nem `zerodlq-fastapi` pelo nome a partir de um índice de pacotes: um pacote com esse nome lá não é deste projeto.
 
 ## Começando
 
@@ -105,8 +109,10 @@ Não testado: Linux, macOS, Python 3.12 e 3.13, versões intermediárias do Fast
 Dentro de `back/fastapi`, com um ambiente virtual ativo:
 
 ```sh
-pip install ../python ".[teste]"
+pip install ".[teste]"
 python -m unittest discover -s tests
 ```
+
+Para testar com alterações locais de `../python`, rode depois `pip install --force-reinstall --no-deps ../python`.
 
 Os testes usam um servidor falso em `127.0.0.1`, sem rede externa. Com FastAPI 0.115, o `TestClient` pede `httpx<0.28` no lugar do `httpx2`.
