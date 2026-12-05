@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- XML docs vão no pacote; membros que só repetem o contrato ficam sem comentário. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <PackageId>ZeroDLQ</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Thinwork Tecnologia da Informação</Authors>
+    <Company>Thinwork Tecnologia da Informação</Company>
+    <Copyright>Copyright 2026 Thinwork Tecnologia da Informação</Copyright>
+    <Description>SDK de servidor da API v1 do ZeroDLQ: registro e acompanhamento de falhas de integração (dead letter queue).</Description>
+    <PackageTags>zerodlq;dlq;dead-letter-queue</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/thinwrok/zerodlq_sdk</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/thinwrok/zerodlq_sdk</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md;../../LICENSE;../../NOTICE" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="ZeroDLQ.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,10 @@
+bin/
+obj/
+TestResults/
+*.nupkg
+*.snupkg
+artefatos/
+*.user
+.vs/
+.env
+.env.*
