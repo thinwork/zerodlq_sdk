@@ -46,6 +46,8 @@ Os nomes dos campos são os mesmos do contrato (`openapi.yaml`).
 
 A `url` precisa ser `https://`; `http://` só é aceito para `localhost`, `127.0.0.1` e `[::1]`. Qualquer outra é erro na construção do cliente.
 
+A `chave` com espaço, quebra de linha ou caractere de controle também é recusada na construção, sem aparecer no erro. Confira se a variável de ambiente ou o *secret* não ganhou uma quebra de linha no fim.
+
 | Método | Faz |
 |---|---|
 | `incluirFalha(falha)` | Registra uma falha. |

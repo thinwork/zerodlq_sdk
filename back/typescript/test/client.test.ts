@@ -142,11 +142,14 @@ test("só https; http apenas para a própria máquina", () => {
   }
 });
 
-test("chave com quebra de linha é recusada sem ser repetida no erro", () => {
-  assert.throws(
-    () => new ZeroDLQ({ url: "https://api.exemplo.invalid", chave: `${CHAVE}\nresto` }),
-    (e: Error) => !e.message.includes(CHAVE),
-  );
+test("chave com espaço, quebra de linha ou controle é recusada sem ser repetida no erro", () => {
+  for (const sobra of ["\nresto", "\n", "\r\n", " ", " resto", "\t", "\u0000", "\u007f"]) {
+    assert.throws(
+      () => new ZeroDLQ({ url: "https://api.exemplo.invalid", chave: CHAVE + sobra }),
+      (e: Error) => /chave com caractere inválido/.test(e.message) && !e.message.includes(CHAVE),
+      JSON.stringify(sobra),
+    );
+  }
 });
 
 // Servidor na própria máquina: nada sai para a rede.
