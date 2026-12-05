@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/ZeroDLQ/ZeroDLQ.csproj" />
+  <Project Path="tests/ZeroDLQ.Tests/ZeroDLQ.Tests.csproj" />
+  <Project Path="exemplos/Exemplos.csproj" />
+</Solution>
