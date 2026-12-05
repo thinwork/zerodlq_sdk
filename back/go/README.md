@@ -36,7 +36,7 @@ falha, err := cliente.IncluirFalha(ctx, zerodlq.NovaFalha{
 })
 ```
 
-A API aceita no máximo 7 casas na fração de segundo; o SDK envia as datas (`OcorridoEm`, `De`, `Ate`) com microssegundos.
+O SDK envia as datas (`OcorridoEm`, `De`, `Ate`) com microssegundos.
 
 Os campos têm os nomes do contrato (`openapi.yaml`), na grafia do Go: `erro_mensagem` é `ErroMensagem`. O `*Cliente` pode ser compartilhado entre goroutines.
 

@@ -437,7 +437,7 @@ func validarGUID(guid string) error {
 	return nil
 }
 
-// A API recusa fração de segundo com mais de 7 casas, e time.Now() pode ter 9.
+// A API recusa fração em nanossegundos, que time.Now() pode trazer.
 func data(t time.Time) string {
 	return t.Truncate(time.Microsecond).Format(time.RFC3339Nano)
 }

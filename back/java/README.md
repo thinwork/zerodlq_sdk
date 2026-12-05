@@ -46,7 +46,7 @@ falha.erro_mensagem = "registro não encontrado";
 String guid = zerodlq.incluirFalha(falha).guid;
 ```
 
-Os campos têm os mesmos nomes do contrato (`openapi.yaml`). Campo nulo não é enviado. Datas são texto ISO 8601 com fuso. A API aceita no máximo 7 casas na fração de segundo, e `Instant.now()` pode ter 9: use `Instant.now().truncatedTo(ChronoUnit.MICROS).toString()`. O cliente pode ser compartilhado entre threads: crie um e reutilize.
+Os campos têm os mesmos nomes do contrato (`openapi.yaml`). Campo nulo não é enviado. Datas são texto ISO 8601 com fuso. Use no máximo microssegundos na fração de segundo. `Instant.now()` pode trazer nanossegundos: `Instant.now().truncatedTo(ChronoUnit.MICROS).toString()`. O cliente pode ser compartilhado entre threads: crie um e reutilize.
 
 | Método | Faz |
 |---|---|

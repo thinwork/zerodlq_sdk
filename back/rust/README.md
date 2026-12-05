@@ -34,7 +34,7 @@ falha.id_origem = Some("execucao-000".into());
 let incluida = api.incluir_falha(&falha)?;
 ```
 
-Os nomes dos campos são os mesmos do contrato (`openapi.yaml`). Datas são texto ISO 8601 com fuso. A API aceita no máximo 7 casas na fração de segundo: se a sua biblioteca de datas gera nanossegundos, reduza para microssegundos (isso vale também para o JSON passado à DLL).
+Os nomes dos campos são os mesmos do contrato (`openapi.yaml`). Datas são texto ISO 8601 com fuso. Use no máximo microssegundos na fração de segundo: se a sua biblioteca de datas gera nanossegundos, reduza (isso vale também para o JSON passado à DLL).
 
 | Método | Faz |
 |---|---|
