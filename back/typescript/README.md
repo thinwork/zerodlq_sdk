@@ -1,6 +1,6 @@
 # ZeroDLQ para TypeScript e Node.js
 
-SDK de **servidor** da API v1 do ZeroDLQ. Sem dependências de produção; Node.js 18 ou superior.
+SDK de **servidor** da API v1 do ZeroDLQ. Sem dependências de produção; Node.js 22.18 ou superior.
 
 > Não use no navegador: a chave dá acesso aos dados do sistema e qualquer pessoa conseguiria copiá-la.
 
@@ -129,3 +129,5 @@ npm test       # testes, sem rede
 npm run check  # tipos (inclui testes e exemplos; rode build antes)
 npm run build
 ```
+
+**Verificado:** build, testes e tipos no CI com Node.js 22.18.0, 24 e 26 (Linux); as oito operações contra uma instância de teste da API (Node.js 24, Linux, HTTP local). Não verificado: HTTPS contra um servidor real.

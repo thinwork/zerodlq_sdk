@@ -25,6 +25,8 @@ No seu projeto:
 npm install caminho/para/zerodlq-web-0.1.0.tgz
 ```
 
+> **Nunca instale `zerodlq-web` pelo nome** (`npm install zerodlq-web`): enquanto não o publicarmos, o que estiver no registro com esse nome não é nosso.
+
 O pacote é ESM e usa `fetch`, `AbortSignal.timeout` e campos privados de classe. Em navegador sem eles, nada é enviado ou o empacotador precisa transpilar.
 
 ## Começando
@@ -94,3 +96,5 @@ npm test
 npm run build
 npm run check  # rode build antes
 ```
+
+**Verificado:** build, testes e tipos no CI com Node.js 22.18.0, 24 e 26; o envio pelo `relay.ts` (em Node.js 24) até uma instância de teste da API. Não verificado: nenhum navegador real.

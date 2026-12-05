@@ -15,11 +15,13 @@ cd ../angular
 npm install && npm run build && npm pack
 ```
 
-No seu projeto, instale **os dois no mesmo comando**, para o npm não procurar `zerodlq-web` no registro:
+No seu projeto, instale **os dois no mesmo comando**:
 
 ```sh
 npm install caminho/para/zerodlq-web-0.1.0.tgz caminho/para/zerodlq-angular-0.1.0.tgz
 ```
+
+> **Nunca instale `zerodlq-web` ou `zerodlq-angular` pelo nome** (`npm install zerodlq-web`): enquanto não os publicarmos, o que estiver no registro com esses nomes não é nosso. Por isso `zerodlq-web` é um *peer* opcional: o npm não o busca sozinho, e sem o `.tgz` dele o build falha por módulo não encontrado.
 
 ## Configurar
 
@@ -71,3 +73,5 @@ npm run build
 npm test
 npm run check
 ```
+
+**Verificado:** build, testes e tipos no CI com Node.js 22.22.3, 24.15.0 e 26. Não verificado: uma aplicação Angular em navegador real.
