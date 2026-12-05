@@ -319,7 +319,7 @@ Só o que cada README declara ter verificado. Confira também se a sua instalaç
 | **Transporte do runtime** | Nada de criptografia própria: o TLS é o da plataforma (no Rust, rustls com aws-lc-rs). Não fixam versão, cifra nem curva, e não há opção para desligar a validação do certificado. Quem substituir o transporte, onde o SDK permite, passa a responder por isso. |
 | **Sem repetição automática** | A inclusão aceita duplicata; reenviar depois de um timeout cria um segundo registro. |
 
-Autenticação, JWT e troca de chaves pós-quântica: [Autenticação](#autenticação).
+JWT e troca de chaves híbrida do TLS (X25519MLKEM768): [Autenticação](#autenticação).
 
 > **Dado pessoal:** envie o mínimo e mascare antes. A instalação pode mascarar campos sensíveis de nome conhecido, mas texto livre, base64, `erro_mensagem` e `stack_trace` não são mascarados. [Detalhes](docs/uso.md#dado-pessoal).
 
