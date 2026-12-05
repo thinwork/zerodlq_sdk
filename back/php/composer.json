@@ -1,0 +1,19 @@
+{
+    "name": "zerodlq/zerodlq",
+    "description": "SDK de servidor da API v1 do ZeroDLQ (registro de falhas de integração).",
+    "type": "library",
+    "license": "Apache-2.0",
+    "require": {
+        "php": ">=8.2",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "ZeroDLQ\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "@php test/client_test.php"
+    }
+}

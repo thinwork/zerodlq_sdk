@@ -1,0 +1,225 @@
+<?php
+
+// Testes sem rede e sem dependências: php test/client_test.php
+declare(strict_types=1);
+
+use ZeroDLQ\Status;
+use ZeroDLQ\ZeroDLQ;
+use ZeroDLQ\ZeroDLQException;
+
+error_reporting(E_ALL);
+set_error_handler(function (int $nivel, string $texto, string $arquivo, int $linha): never {
+    throw new ErrorException($texto, 0, $nivel, $arquivo, $linha);
+});
+foreach (['Status', 'TransporteException', 'ZeroDLQException', 'ZeroDLQ'] as $classe) {
+    require __DIR__ . "/../src/$classe.php";
+}
+
+const CHAVE = 'zdlq_xxxxxxxx';
+const GUID = '00000000-0000-0000-0000-000000000000';
+const PERIODO = ['de' => '2000-01-01T00:00:00Z', 'ate' => '2000-01-02T00:00:00Z'];
+
+// assert() pode ser desligado no php.ini; estas funções não.
+function igual(mixed $esperado, mixed $obtido): void
+{
+    if ($esperado !== $obtido) {
+        throw new Exception('esperado ' . var_export($esperado, true) . ', veio ' . var_export($obtido, true));
+    }
+}
+
+function lanca(string $classe, callable $acao): Throwable
+{
+    try {
+        $acao();
+    } catch (Throwable $e) {
+        if ($e instanceof $classe) {
+            return $e;
+        }
+        throw $e;
+    }
+    throw new Exception("deveria lançar $classe");
+}
+
+/** Cliente com transporte falso: cada resposta é [status, corpo]; $chamadas recebe as opções do cURL. */
+function cliente(?array &$chamadas, array ...$respostas): ZeroDLQ
+{
+    $chamadas = [];
+    return new ZeroDLQ('https://api.exemplo.invalid/', CHAVE, transporte: function (array $opcoes) use (&$chamadas, &$respostas): array {
+        $chamadas[] = $opcoes;
+        [$status, $corpo] = array_shift($respostas) + [1 => ''];
+        return [$status, is_string($corpo) ? $corpo : json_encode($corpo)];
+    });
+}
+
+function parametros(array $opcoes): array
+{
+    parse_str(parse_url($opcoes[CURLOPT_URL], PHP_URL_QUERY), $busca);
+    return $busca;
+}
+
+$testes = [];
+
+$testes['incluirFalha envia POST autenticado com o corpo'] = function (): void {
+    $api = cliente($chamadas, [201, ['guid' => GUID, 'registrado_em' => PERIODO['de'], 'status' => 1]]);
+    $falha = ['tipo_origem' => 'job', 'origem' => 'job-exemplo', 'id_origem' => 'execucao-000', 'mensagem' => 'linha 1', 'erro_mensagem' => 'exemplo'];
+
+    igual(GUID, $api->incluirFalha($falha)['guid']);
+    $o = $chamadas[0];
+    igual('https://api.exemplo.invalid/v1/mensagens', $o[CURLOPT_URL]);
+    igual('POST', $o[CURLOPT_CUSTOMREQUEST]);
+    igual(true, in_array('Authorization: Bearer ' . CHAVE, $o[CURLOPT_HTTPHEADER], true));
+    igual(true, in_array('Content-Type: application/json', $o[CURLOPT_HTTPHEADER], true));
+    igual($falha, json_decode($o[CURLOPT_POSTFIELDS], true));
+};
+
+$testes['redirecionamento desligado, certificado verificado, timeout padrão'] = function (): void {
+    $api = cliente($chamadas, [204]);
+    $api->batimento();
+    $o = $chamadas[0];
+    igual(false, $o[CURLOPT_FOLLOWLOCATION]);
+    igual(true, $o[CURLOPT_SSL_VERIFYPEER]);
+    igual(2, $o[CURLOPT_SSL_VERIFYHOST]);
+    igual(CURLPROTO_HTTPS | CURLPROTO_HTTP, $o[CURLOPT_PROTOCOLS]);
+    igual(10_000, $o[CURLOPT_TIMEOUT_MS]);
+    igual(false, isset($o[CURLOPT_PROXY]));
+};
+
+$testes['headers vazio vai como objeto'] = function (): void {
+    $api = cliente($chamadas, [201, ['guid' => GUID]]);
+    $api->incluirFalha(['headers' => []]);
+    igual('{"headers":{}}', $chamadas[0][CURLOPT_POSTFIELDS]);
+};
+
+$testes['alterarStatus envia PATCH no caminho do guid'] = function (): void {
+    $api = cliente($chamadas, [200, ['guid' => GUID]]);
+    $api->alterarStatus(GUID, ['status' => Status::FECHADO, 'motivo' => 'exemplo']);
+    igual('https://api.exemplo.invalid/v1/mensagens/' . GUID . '/status', $chamadas[0][CURLOPT_URL]);
+    igual('PATCH', $chamadas[0][CURLOPT_CUSTOMREQUEST]);
+};
+
+$testes['guid que mudaria o caminho é recusado antes da requisição'] = function (): void {
+    $api = cliente($chamadas);
+    foreach (['', '..', 'a/b', 'a?x=1', "a\n"] as $guid) {
+        lanca(InvalidArgumentException::class, fn () => $api->detalhe($guid));
+        lanca(InvalidArgumentException::class, fn () => $api->alterarStatus($guid, ['status' => 2, 'motivo' => 'x']));
+    }
+    igual([], $chamadas);
+};
+
+$testes['consultar monta os filtros e omite os vazios'] = function (): void {
+    $api = cliente($chamadas, [200, ['itens' => [], 'proximo_cursor' => null]]);
+    $api->consultar(PERIODO + ['status' => [1, 2], 'limite' => 10, 'origem' => null, 'grupo' => '', 'id_origem' => '0']);
+    igual(PERIODO + ['status' => '1,2', 'limite' => '10', 'id_origem' => '0'], parametros($chamadas[0]));
+    igual(false, isset($chamadas[0][CURLOPT_POSTFIELDS]));
+};
+
+$testes['consultarTodas segue o cursor mantendo os filtros'] = function (): void {
+    $api = cliente(
+        $chamadas,
+        [200, ['itens' => [['guid' => 'a']], 'proximo_cursor' => 'c2']],
+        [200, ['itens' => [['guid' => 'b']], 'proximo_cursor' => null]],
+    );
+    $guids = array_column(iterator_to_array($api->consultarTodas(PERIODO + ['status' => [1]])), 'guid');
+    igual(['a', 'b'], $guids);
+    igual('c2', parametros($chamadas[1])['cursor']);
+    igual('1', parametros($chamadas[1])['status']);
+};
+
+$testes['detalhe, agrupadas e sistemas usam os caminhos do contrato'] = function (): void {
+    $api = cliente($chamadas, [200, ['guid' => GUID]], [200, ['grupos' => []]], [200, ['sistemas' => []]]);
+    $api->detalhe(GUID);
+    igual([], $api->agrupadas(PERIODO));
+    igual([], $api->sistemas());
+    igual(
+        ['/v1/mensagens/' . GUID, '/v1/falhas-agrupadas', '/v1/sistemas'],
+        array_map(fn (array $o) => parse_url($o[CURLOPT_URL], PHP_URL_PATH), $chamadas),
+    );
+};
+
+$testes['batimento não envia corpo e aceita 204'] = function (): void {
+    $api = cliente($chamadas, [204]);
+    $api->batimento();
+    igual(false, isset($chamadas[0][CURLOPT_POSTFIELDS]));
+    igual([], preg_grep('/^Content-Type:/i', $chamadas[0][CURLOPT_HTTPHEADER]));
+    igual(true, in_array('Content-Length: 0', $chamadas[0][CURLOPT_HTTPHEADER], true));
+};
+
+$testes['erro da API vira ZeroDLQException com os campos'] = function (): void {
+    $campos = [['campo' => 'particao', 'problema' => 'obrigatório']];
+    $api = cliente($chamadas, [400, ['erro' => 'validacao', 'mensagem' => 'Campos inválidos.', 'campos' => $campos]]);
+    $e = lanca(ZeroDLQException::class, fn () => $api->incluirFalha(['tipo_origem' => 'kafka']));
+    igual(400, $e->status);
+    igual('validacao', $e->erro);
+    igual('Campos inválidos.', $e->getMessage());
+    igual($campos, $e->campos);
+};
+
+$testes['resposta inesperada e redirecionamento viram erro interno'] = function (): void {
+    $respostas = [[502, '<html>bad gateway</html>'], [200, '<html>login</html>'], [200, ['outra' => 1]], [301, ''], [302, ['sistemas' => []]]];
+    $api = cliente($chamadas, ...$respostas);
+    foreach ($respostas as [$status]) {
+        $e = lanca(ZeroDLQException::class, fn () => $api->sistemas());
+        igual($status, $e->status);
+        igual('interno', $e->erro);
+    }
+    igual(count($respostas), count($chamadas));
+};
+
+$testes['só https, ou http para a própria máquina'] = function (): void {
+    foreach (['https://zerodlq.exemplo.invalid', 'https://zerodlq.exemplo.invalid:8443/base/', 'http://localhost', 'http://127.0.0.1:8080', 'http://[::1]:8080/'] as $url) {
+        new ZeroDLQ($url, CHAVE);
+    }
+    $recusadas = [
+        '', 'zerodlq.exemplo.invalid', 'ftp://zerodlq.exemplo.invalid', 'http://zerodlq.exemplo.invalid',
+        'http://localhost.exemplo.invalid', 'http://127.0.0.1.exemplo.invalid', 'http://localhost@exemplo.invalid',
+        'http://localhost:80@exemplo.invalid', 'http://exemplo.invalid\\@localhost', 'https://usuario@exemplo.invalid',
+        'https://exemplo.invalid?x=1', 'https://exemplo.invalid#x', "https://exemplo.invalid\n",
+    ];
+    foreach ($recusadas as $url) {
+        lanca(InvalidArgumentException::class, fn () => new ZeroDLQ($url, CHAVE));
+    }
+};
+
+$testes['http local ignora proxy do ambiente'] = function (): void {
+    $opcoes = [];
+    $api = new ZeroDLQ('http://localhost:8080', CHAVE, transporte: function (array $o) use (&$opcoes): array {
+        $opcoes = $o;
+        return [204, ''];
+    });
+    $api->batimento();
+    igual('', $opcoes[CURLOPT_PROXY]);
+};
+
+$testes['só aceita chave zdlq_, sem quebra de linha'] = function (): void {
+    foreach (['', 'aaa.bbb.ccc', 'zdlq_', "zdlq_x\r\nX-Outro: 1", "zdlq_x\n"] as $chave) {
+        lanca(InvalidArgumentException::class, fn () => new ZeroDLQ('https://exemplo.invalid', $chave));
+    }
+};
+
+$testes['a chave não aparece ao imprimir o cliente nem no stack trace'] = function (): void {
+    $api = new ZeroDLQ('https://exemplo.invalid', CHAVE);
+    ob_start();
+    var_dump($api);
+    var_export($api);
+    print_r($api);
+    print_r((array) $api);
+    echo json_encode($api);
+    igual(false, str_contains(ob_get_clean(), 'zdlq_'));
+
+    ini_set('zend.exception_ignore_args', '0');
+    $e = lanca(InvalidArgumentException::class, fn () => new ZeroDLQ('http://exemplo.invalid', CHAVE));
+    igual(false, str_contains(print_r($e->getTrace(), true) . $e, 'zdlq_'));
+};
+
+$falhas = 0;
+foreach ($testes as $nome => $teste) {
+    try {
+        $teste();
+        echo "ok    $nome\n";
+    } catch (Throwable $e) {
+        $falhas++;
+        echo "FALHA $nome\n      {$e->getMessage()} ({$e->getFile()}:{$e->getLine()})\n";
+    }
+}
+printf("\n%d testes, %d falhas, PHP %s\n", count($testes), $falhas, PHP_VERSION);
+exit($falhas > 0 ? 1 : 0);
