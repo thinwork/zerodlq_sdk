@@ -183,8 +183,8 @@ final class ZeroDLQ
     private static function enviar(#[\SensitiveParameter] array $opcoes): array
     {
         $curl = curl_init();
-        curl_setopt_array($curl, $opcoes);
-        $texto = curl_exec($curl);
+        // Opção recusada interrompe o array: sem esta checagem, as seguintes seriam ignoradas.
+        $texto = curl_setopt_array($curl, $opcoes) ? curl_exec($curl) : false;
         if ($texto === false) {
             throw new TransporteException('ZeroDLQ: ' . curl_error($curl), curl_errno($curl));
         }

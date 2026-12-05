@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 use ZeroDLQ\Status;
+use ZeroDLQ\TransporteException;
 use ZeroDLQ\ZeroDLQ;
 use ZeroDLQ\ZeroDLQException;
 
@@ -208,6 +209,16 @@ $testes['a chave não aparece ao imprimir o cliente nem no stack trace'] = funct
 
     ini_set('zend.exception_ignore_args', '0');
     $e = lanca(InvalidArgumentException::class, fn () => new ZeroDLQ('http://exemplo.invalid', CHAVE));
+    igual(false, str_contains(print_r($e->getTrace(), true) . $e, 'zdlq_'));
+};
+
+$testes['falha do cURL real não leva a chave no stack trace'] = function (): void {
+    ini_set('zend.exception_ignore_args', '0');
+    // Porta fechada na própria máquina: nada sai para a rede.
+    $api = new ZeroDLQ('http://127.0.0.1:1', CHAVE, 500);
+    $e = lanca(TransporteException::class, fn () => $api->sistemas());
+    $enviar = array_values(array_filter($e->getTrace(), fn (array $q) => $q['function'] === 'enviar'));
+    igual(true, $enviar[0]['args'][0] instanceof SensitiveParameterValue);
     igual(false, str_contains(print_r($e->getTrace(), true) . $e, 'zdlq_'));
 };
 
