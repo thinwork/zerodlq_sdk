@@ -22,6 +22,11 @@
     "@angular/core": "^22.0.0",
     "zerodlq-web": "^0.1.0"
   },
+  "peerDependenciesMeta": {
+    "zerodlq-web": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@angular/core": "^22.3.0",
     "@types/node": "^22",

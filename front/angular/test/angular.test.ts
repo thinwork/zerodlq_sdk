@@ -1,4 +1,5 @@
 // Injeção de dependência real do Angular sobre o pacote já compilado (rode `npm run build` antes).
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -81,4 +82,10 @@ test("o ErrorHandler não lança quando o mapeamento ou a configuração falham"
     assert.doesNotThrow(() => app.get(ErrorHandler).handleError(new Error("x")));
   }
   assert.equal(avisos.mock.callCount(), 3);
+});
+
+// Peer obrigatório seria instalado sozinho do registro público, onde o nome não é nosso.
+test("zerodlq-web continua peer opcional", () => {
+  const pacote = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(pacote.peerDependenciesMeta?.["zerodlq-web"]?.optional, true);
 });
