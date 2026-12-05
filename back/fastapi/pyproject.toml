@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zerodlq-fastapi"
+version = "0.1.0"
+description = "Integração do ZeroDLQ com FastAPI"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+# zerodlq não está no PyPI e o nome está livre lá: a referência direta impede o pip de procurá-lo no índice.
+# Fixada num commit: atualize-o quando back/python mudar. Quando o pacote for publicado, troque por
+# "zerodlq>=0.1,<0.2".
+dependencies = [
+    "zerodlq @ git+https://github.com/thinwrok/zerodlq_sdk@e74f80dfe35fa739bd9b65658ea386546b477149#subdirectory=back/python",
+    "fastapi>=0.115",
+]
+# Impede publicar no PyPI por engano.
+classifiers = ["Private :: Do Not Upload"]
+
+[project.optional-dependencies]
+teste = ["httpx2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zerodlq_fastapi = ["py.typed"]
