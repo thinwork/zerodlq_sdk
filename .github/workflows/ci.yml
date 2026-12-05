@@ -130,6 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
+          cache: maven
       - name: Testes, pacote e exemplos como no README
         working-directory: back/java
         run: |
@@ -239,28 +240,30 @@ jobs:
         run: python ffi/testes/testar_exemplo_c.py target/release/exemplo.exe
 
   free-pascal:
-    name: Free Pascal 3.2.2 (Windows x64)
+    name: Free Pascal 3.2.2 e Lazarus (Windows x64)
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: choco install freepascal --version=3.2.2 --yes --no-progress
+      # O instalador do Lazarus traz o FPC 3.2.2 de 64 bits; o pacote `freepascal`, só o de 32.
+      - run: choco install lazarus --version=4.0.0 --yes --no-progress
       # O Delphi não é compilado aqui: este job cobre só o caminho do Free Pascal.
-      - name: Testes e exemplos
+      - name: Testes (fpc e lazbuild) e exemplos
         shell: pwsh
         run: |
-          $fpc = (Get-ChildItem C:\tools\freepascal, C:\FPC -Recurse -Filter fpc.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-          if (-not $fpc) { throw "fpc.exe não encontrado" }
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = "Stop"
+          $fpc = "C:\lazaruspc.2.2in_64-win64pc.exe"
+          & $fpc -iV -iTO -iTP
           Set-Location back/delphi/test
-          & $fpc -Twin64 -Px86_64 -B ZeroDLQTestsFPC.lpr
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fpc -B ZeroDLQTestsFPC.lpr
           ./ZeroDLQTestsFPC.exe
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & C:\lazarus\lazbuild.exe -B ZeroDLQTestsFPC.lpi
+          ./lib/ZeroDLQTestsLaz.exe
           Set-Location ../exemplos
-          & $fpc -Twin64 -Px86_64 -B ExemplosFPC.lpr
-          exit $LASTEXITCODE
+          & $fpc -B ExemplosFPC.lpr
 
   empacotamento:
     name: Ensaio de empacotamento (nada é publicado)
