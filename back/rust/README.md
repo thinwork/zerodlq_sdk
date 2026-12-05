@@ -82,11 +82,11 @@ cargo run --example incluir_falha
 cargo build --release --workspace
 ```
 
-Sai `target\release\zerodlq.dll`. Com o alvo `msvc` também deve sair a biblioteca de importação `zerodlq.dll.lib`, e o `.cargo/config.toml` pede o runtime C estático; nenhuma das duas coisas foi verificada. Não há binário publicado: gere o seu.
+Saem `target\release\zerodlq.dll` e, no alvo `msvc`, a biblioteca de importação `zerodlq.dll.lib`. O runtime C é ligado estaticamente (`.cargo/config.toml`): a DLL não pede o Visual C++ Redistributable. Não há binário publicado: gere o seu.
 
 - Entrada e saída em JSON UTF-8; o que a DLL devolve é liberado com `zerodlq_liberar`.
 - Regras completas, códigos de retorno e threads em [include/zerodlq.h](include/zerodlq.h).
-- Exemplo em C: [ffi/exemplos/exemplo.c](ffi/exemplos/exemplo.c). Compilado e executado só com GCC no Linux; o comando `cl` do cabeçalho do arquivo não foi testado.
+- Exemplo em C: [ffi/exemplos/exemplo.c](ffi/exemplos/exemplo.c). Compilado e executado com `cl` (Windows x64) e com GCC (Linux).
 - Exemplo em Delphi (**ainda não compilado**): [ffi/exemplos/ExemploZeroDLQ.dpr](ffi/exemplos/ExemploZeroDLQ.dpr).
 
 A DLL é **somente de 64 bits**. Processo de 32 bits não a carrega, e isso inclui o Visual Basic 6, o Delphi Win32 e o Office de 32 bits. VB.NET (processo x64) e VBA 64 bits podem declará-la; lembre que as strings dessas linguagens são UTF-16 e precisam ser convertidas para UTF-8 nos dois sentidos. Nenhum exemplo em VB foi escrito nem testado.
@@ -95,7 +95,7 @@ A DLL é **somente de 64 bits**. Processo de 32 bits não a carrega, e isso incl
 
 O TLS é o do [rustls](https://github.com/rustls/rustls), com o provedor criptográfico aws-lc-rs; os certificados são validados pelo repositório do sistema operacional. Não há opção para desligar a validação, e o SDK não fixa curvas, cifras nem versão de TLS. Se a sua aplicação instalar outro `CryptoProvider` como padrão do processo, é ele que vale.
 
-Com o provedor padrão e o recurso `prefer-post-quantum` do rustls (ligado no `Cargo.toml`), o teste `client_hello_oferece_x25519mlkem768` confere que o cliente oferece o grupo híbrido X25519MLKEM768 como primeira opção. O que o teste verifica é a oferta: a troca só acontece se o servidor também oferecer o grupo, e nenhum handshake com servidor real foi testado. Verificado com rustls 0.23.48 e aws-lc-rs 1.19.0 (versões do `Cargo.lock`), em Linux x86_64 e em Windows x64 (alvo `x86_64-pc-windows-gnu`).
+Com o provedor padrão e o recurso `prefer-post-quantum` do rustls (ligado no `Cargo.toml`), o teste `client_hello_oferece_x25519mlkem768` confere que o cliente oferece o grupo híbrido X25519MLKEM768 como primeira opção. O que o teste verifica é a oferta: a troca só acontece se o servidor também oferecer o grupo, e nenhum handshake com servidor real foi testado. Verificado com rustls 0.23.48 e aws-lc-rs 1.19.0 (versões do `Cargo.lock`), em Linux x86_64 e em Windows x64 (alvos `msvc` e `gnu`).
 
 ## Desenvolvimento
 
@@ -119,6 +119,6 @@ Os testes não usam rede externa: sobem um servidor falso em `127.0.0.1`.
 |---|---|---|---|
 | Linux x86_64 | passaram | passou | `libzerodlq.so` por ctypes e pelo exemplo em C |
 | Windows x64, `x86_64-pc-windows-gnu` (compilado no Linux, executado no Windows) | passaram | passou | `zerodlq.dll` por ctypes |
-| Windows x64, `x86_64-pc-windows-msvc` | **não verificado** | **não verificado** | **não verificado** |
+| Windows x64, `x86_64-pc-windows-msvc` | passaram | passou | `zerodlq.dll` por ctypes e pelo exemplo em C |
 
 Licença: Apache-2.0.
