@@ -1,0 +1,7 @@
+target/
+out/
+lib/
+*.jar
+*.class
+.env
+.env.*
