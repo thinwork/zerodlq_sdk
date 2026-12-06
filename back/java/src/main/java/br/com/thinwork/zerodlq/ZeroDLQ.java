@@ -129,6 +129,18 @@ public final class ZeroDLQ {
         return lista(caminho, "grupos", new TypeToken<List<Grupo>>() {}.getType());
     }
 
+    /**
+     * Totais e série de chegadas no período, mais a situação atual das falhas abertas. Um 503
+     * {@code consulta_pesada} (ZeroDLQException) pede período menor ou filtro de sistema; repetir não ajuda.
+     */
+    public Resumo resumo(FiltrosResumo filtros) {
+        Resumo r = pedir("GET", "/v1/resumo" + query(GSON.toJsonTree(filtros).getAsJsonObject()), null, Resumo.class);
+        if (r.serie == null || r.abertas == null) {
+            throw inesperada(200);
+        }
+        return r;
+    }
+
     /** Avisa que o processo está vivo. */
     public void batimento() {
         enviar("POST", "/v1/batimento", null);

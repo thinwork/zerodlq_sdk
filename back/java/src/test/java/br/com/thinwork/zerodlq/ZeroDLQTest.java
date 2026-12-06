@@ -208,6 +208,93 @@ class ZeroDLQTest {
                 chamadas.stream().map(c -> c.caminho).collect(Collectors.toList()));
     }
 
+    private static String resumoJson(String intervalo, String calculadoEm) {
+        return "{\"intervalo\":\"" + intervalo + "\",\"de\":\"2000-01-01T00:00:00Z\",\"ate\":\"2000-01-02T00:00:00Z\","
+                + "\"serie\":[{\"inicio\":\"2000-01-01T00:00:00Z\",\"total\":3},{\"inicio\":\"2000-01-01T01:00:00Z\",\"total\":0}],"
+                + "\"total\":3,\"total_anterior\":5000000000,"
+                + "\"por_sistema\":[{\"sistema\":\"sistema-exemplo\",\"total\":3}],"
+                + "\"por_classe\":[{\"erro_classe\":\"sem classe\",\"total\":3}],"
+                + "\"por_tipo\":[{\"tipo_origem\":\"job\",\"total\":3}],"
+                + "\"abertas\":{\"calculado_em\":" + calculadoEm + ",\"total\":4,\"sem_responsavel\":1,"
+                + "\"por_idade\":[{\"faixa\":\"1h\",\"s1\":1,\"s2\":0},{\"faixa\":\"24h\",\"s1\":0,\"s2\":1},"
+                + "{\"faixa\":\"7d\",\"s1\":1,\"s2\":0},{\"faixa\":\"mais\",\"s1\":0,\"s2\":1}]}}";
+    }
+
+    @Test
+    void resumoLeTodosOsCamposEAceitaCalculadoEmNuloOuPreenchido() {
+        responder(200, resumoJson("minuto", "null"));
+        responder(200, resumoJson("hora", "\"2000-01-02T00:00:00Z\""));
+        responder(200, resumoJson("dia", "null"));
+
+        Resumo r = api.resumo(new FiltrosResumo(DE, ATE));
+
+        assertEquals("minuto", r.intervalo);
+        assertEquals("2000-01-01T00:00:00Z", r.de);
+        assertEquals(2, r.serie.size());
+        assertEquals(0L, r.serie.get(1).total);
+        assertEquals(5_000_000_000L, r.total_anterior);
+        assertEquals("sistema-exemplo", r.por_sistema.get(0).sistema);
+        assertEquals("sem classe", r.por_classe.get(0).erro_classe);
+        assertEquals("job", r.por_tipo.get(0).tipo_origem);
+        assertNull(r.abertas.calculado_em);
+        assertEquals(1L, r.abertas.sem_responsavel);
+        assertEquals(4, r.abertas.por_idade.size());
+        assertEquals("mais", r.abertas.por_idade.get(3).faixa);
+        assertEquals(1L, r.abertas.por_idade.get(3).s2);
+
+        assertEquals("2000-01-02T00:00:00Z", api.resumo(new FiltrosResumo(DE, ATE)).abertas.calculado_em);
+        assertEquals("dia", api.resumo(new FiltrosResumo(DE, ATE)).intervalo);
+        assertEquals("GET", chamadas.get(0).metodo);
+        assertEquals("/v1/resumo", chamadas.get(0).caminho);
+        assertEquals("Bearer " + CHAVE, chamadas.get(0).autorizacao);
+    }
+
+    @Test
+    void resumoEnviaSistemaETipoOrigemESoEles() {
+        responder(200, resumoJson("hora", "null"));
+        FiltrosResumo filtros = new FiltrosResumo(DE, ATE);
+        filtros.sistema = "sistema exemplo";
+        filtros.tipo_origem = TipoOrigem.JOB;
+
+        api.resumo(filtros);
+
+        List<String> pares = List.of(chamadas.get(0).query.split("&"));
+        assertTrue(pares.contains("de=2000-01-01T00%3A00%3A00%2B03%3A00"), pares.toString());
+        assertTrue(pares.contains("sistema=sistema+exemplo"), pares.toString());
+        assertTrue(pares.contains("tipo_origem=job"), pares.toString());
+        assertEquals(4, pares.size(), "de, ate, sistema e tipo_origem");
+        assertFalse(chamadas.get(0).query.contains("status"));
+        assertFalse(chamadas.get(0).query.contains("limite"));
+
+        responder(200, resumoJson("hora", "null"));
+        api.resumo(new FiltrosResumo(DE, ATE));
+        assertEquals(2, List.of(chamadas.get(1).query.split("&")).size(), "sem filtros opcionais: só de e ate");
+    }
+
+    @Test
+    void resumoConsultaPesadaEValidacaoViramZeroDLQExceptionSemRepetir() {
+        responder(503, "{\"erro\":\"consulta_pesada\",\"mensagem\":\"Reduza o período.\"}");
+        ZeroDLQException e = assertThrows(ZeroDLQException.class, () -> api.resumo(new FiltrosResumo(DE, ATE)));
+        assertEquals(503, e.status());
+        assertEquals("consulta_pesada", e.erro());
+        assertEquals("Reduza o período.", e.mensagem());
+        assertEquals(1, chamadas.size(), "sem repetição automática");
+
+        responder(400, "{\"erro\":\"validacao\",\"mensagem\":\"Campos inválidos.\","
+                + "\"campos\":[{\"campo\":\"limite\",\"problema\":\"parâmetro desconhecido\"}]}");
+        e = assertThrows(ZeroDLQException.class, () -> api.resumo(new FiltrosResumo(DE, ATE)));
+        assertEquals(400, e.status());
+        assertEquals("validacao", e.erro());
+        assertEquals("limite", e.campos().get(0).campo);
+    }
+
+    @Test
+    void resumoSemSerieOuAbertasEForaDoContrato() {
+        responder(200, "{\"intervalo\":\"hora\"}");
+        ZeroDLQException e = assertThrows(ZeroDLQException.class, () -> api.resumo(new FiltrosResumo(DE, ATE)));
+        assertEquals("interno", e.erro());
+    }
+
     @Test
     void batimentoNaoEnviaCorpoEAceita204() {
         responder(204, "");
