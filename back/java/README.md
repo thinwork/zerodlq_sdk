@@ -56,6 +56,7 @@ Os campos têm os mesmos nomes do contrato (`openapi.yaml`). Campo nulo não é 
 | `consultarTodas(filtros)` | Percorre todas as páginas. |
 | `detalhe(guid)` | Payload, headers, stack trace e histórico. |
 | `agrupadas(filtros)` | Causas que mais se repetem. |
+| `resumo(filtros)` | Totais, série e falhas abertas, para um painel. |
 | `batimento()` | Avisa que o processo está vivo. |
 | `sistemas()` | Último contato de cada sistema. |
 
@@ -71,6 +72,18 @@ for (Falha falha : zerodlq.consultarTodas(filtros)) {
 ```
 
 `de` e `ate` são obrigatórios, com janela de até 31 dias. Cada página é buscada só quando o laço chega nela.
+
+## Resumo para o painel
+
+```java
+Resumo r = zerodlq.resumo(new FiltrosResumo(de, ate));   // sistema e tipo_origem são opcionais
+System.out.println(r.intervalo + " " + r.total + " (antes: " + r.total_anterior + ")");
+System.out.println(r.abertas.total + " abertas, calculado em " + r.abertas.calculado_em);
+```
+
+`de` e `ate` são obrigatórios. `FiltrosResumo` não tem `status` nem `limite`: a rota não os aceita (400). `intervalo` é `minuto`, `hora` ou `dia`, conforme a janela pedida, e `de`/`ate` da resposta trazem a janela efetiva. `abertas` ignora `de` e `ate`, e `abertas.calculado_em` é `null` até o primeiro cálculo.
+
+Se a consulta for pesada demais, a API responde 503 com `erro` igual a `consulta_pesada` (`ZeroDLQException`, `e.erro()`): reduza o período ou filtre um sistema. O SDK não repete a chamada, e repetir a mesma não ajuda.
 
 ## Erros
 
