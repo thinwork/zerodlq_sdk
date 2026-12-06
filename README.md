@@ -25,7 +25,6 @@
   <a href="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml"><img alt="CI na main" src="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="openapi.yaml"><img alt="API v1" src="https://img.shields.io/badge/API-v1-blue"></a>
   <a href="LICENSE"><img alt="Licença Apache-2.0" src="https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue"></a>
-  <a href="#estado-e-roteiro"><img alt="Pré-lançamento" src="https://img.shields.io/badge/status-pr%C3%A9--lan%C3%A7amento-orange"></a>
 </p>
 
 <p align="center">
@@ -35,7 +34,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Pré-lançamento:** nenhum pacote publicado em registro, e HTTPS contra um servidor real não foi verificado. Veja [Estado e roteiro](#estado-e-roteiro).
+> **Estado dos SDKs:** nenhum pacote publicado em registro, e HTTPS contra um servidor real não foi verificado. Veja [Estado e roteiro](#estado-e-roteiro).
 
 O **ZeroDLQ**, da Thinwork, registra e acompanha falhas de integração (dead letter queue): consumidores de fila, mensageria, APIs, SQL e jobs. Ele registra e acompanha; **quem reprocessa é o sistema de origem**.
 
@@ -357,7 +356,7 @@ Acima do limite a API recusa; nada é truncado.
 
 ## Estado e roteiro
 
-**Pré-lançamento.** Leia a tabela antes de usar. Os próximos passos são **planejados**, sem data.
+**Estado dos SDKs.** Leia a tabela antes de usar. Os próximos passos são **planejados**, sem data.
 
 <!-- Única tabela de ressalvas do README: ao verificar um item, altere ou remova a linha (e confira o aviso do topo). -->
 
