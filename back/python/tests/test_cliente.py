@@ -94,6 +94,79 @@ class Operacoes(ComServidor):
         self.assertIsNone(cabecalhos["Content-Type"])
 
 
+RESUMO = {
+    "intervalo": "hora",
+    "de": "2000-01-01T00:00:00Z",
+    "ate": "2000-01-02T00:00:00Z",
+    "serie": [{"inicio": "2000-01-01T00:00:00Z", "total": 3}, {"inicio": "2000-01-01T01:00:00Z", "total": 0}],
+    "total": 3,
+    "total_anterior": 5,
+    "por_sistema": [{"sistema": "sistema-exemplo", "total": 3}],
+    "por_classe": [{"erro_classe": "sem classe", "total": 3}],
+    "por_tipo": [{"tipo_origem": "job", "total": 3}],
+    "abertas": {
+        "calculado_em": None,
+        "total": 2,
+        "sem_responsavel": 1,
+        "por_idade": [
+            {"faixa": "1h", "s1": 1, "s2": 0},
+            {"faixa": "24h", "s1": 0, "s2": 1},
+            {"faixa": "7d", "s1": 0, "s2": 0},
+            {"faixa": "mais", "s1": 0, "s2": 0},
+        ],
+    },
+}
+
+
+class Resumo(ComServidor):
+    def test_resumo_usa_get_e_devolve_o_corpo(self):
+        self.responder((200, RESUMO))
+        self.assertEqual(self.api.resumo(PERIODO), RESUMO)
+        metodo, caminho, cabecalhos, corpo = self.falso.pedidos[0]
+        self.assertEqual((metodo, urlsplit(caminho).path, corpo), ("GET", "/v1/resumo", b""))
+        self.assertEqual(cabecalhos["Authorization"], f"Bearer {CHAVE}")
+
+    def test_abertas_calculado_em_nulo_ou_preenchido(self):
+        preenchido = {**RESUMO, "abertas": {**RESUMO["abertas"], "calculado_em": "2000-01-02T00:00:30Z"}}
+        self.responder((200, RESUMO), (200, preenchido))
+        self.assertIsNone(self.api.resumo(PERIODO)["abertas"]["calculado_em"])
+        self.assertEqual(self.api.resumo(PERIODO)["abertas"]["calculado_em"], "2000-01-02T00:00:30Z")
+
+    def test_intervalo_minuto_hora_e_dia_chegam_como_a_api_manda(self):
+        self.responder(*((200, {**RESUMO, "intervalo": i}) for i in ("minuto", "hora", "dia")))
+        self.assertEqual([self.api.resumo(PERIODO)["intervalo"] for _ in range(3)], ["minuto", "hora", "dia"])
+
+    def test_filtros_sistema_e_tipo_origem_vao_na_query(self):
+        self.responder((200, RESUMO))
+        self.api.resumo({**PERIODO, "sistema": "sistema-exemplo", "tipo_origem": "job"})
+        busca = parse_qs(urlsplit(self.falso.pedidos[0][1]).query)
+        self.assertEqual(
+            busca,
+            {"de": [PERIODO["de"]], "ate": [PERIODO["ate"]], "sistema": ["sistema-exemplo"], "tipo_origem": ["job"]},
+        )
+
+    def test_status_e_limite_nao_vao_na_query(self):
+        self.responder((200, RESUMO))
+        self.api.resumo({**PERIODO, "status": [1], "limite": 10, "cursor": "c"})
+        busca = parse_qs(urlsplit(self.falso.pedidos[0][1]).query)
+        self.assertEqual(set(busca), {"de", "ate"})
+
+    def test_consulta_pesada_503_vira_zerodlq_error(self):
+        self.responder((503, {"erro": "consulta_pesada", "mensagem": "Período grande demais."}))
+        with self.assertRaises(ZeroDLQError) as captura:
+            self.api.resumo(PERIODO)
+        e = captura.exception
+        self.assertEqual((e.status, e.erro, str(e)), (503, "consulta_pesada", "Período grande demais."))
+        self.assertEqual(len(self.falso.pedidos), 1)  # sem repetição automática
+
+    def test_400_vira_zerodlq_error_com_os_campos(self):
+        campos = [{"campo": "limite", "problema": "parâmetro desconhecido"}]
+        self.responder((400, {"erro": "validacao", "mensagem": "Campos inválidos.", "campos": campos}))
+        with self.assertRaises(ZeroDLQError) as captura:
+            self.api.resumo(PERIODO)
+        self.assertEqual((captura.exception.status, captura.exception.erro, captura.exception.campos), (400, "validacao", campos))
+
+
 class Erros(ComServidor):
     def test_erro_da_api_vira_zerodlq_error_com_os_campos(self):
         campos = [{"campo": "particao", "problema": "obrigatório"}]

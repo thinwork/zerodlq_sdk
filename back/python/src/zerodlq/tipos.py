@@ -113,6 +113,15 @@ class FiltrosConsulta(FiltrosComuns):
     cursor: NotRequired[str]
 
 
+class FiltrosResumo(TypedDict):
+    """A rota não aceita `status` nem `limite`: a API responde 400."""
+
+    de: Required[str]  # ISO 8601 com fuso
+    ate: Required[str]
+    tipo_origem: NotRequired[TipoOrigem]
+    sistema: NotRequired[str]  # só vale para a chave do painel
+
+
 class Pagina(TypedDict):
     itens: list[Falha]
     proximo_cursor: str | None
@@ -138,3 +147,49 @@ class Sistema(TypedDict):
 class CampoInvalido(TypedDict):
     campo: str
     problema: str
+
+
+class PontoSerie(TypedDict):
+    inicio: str  # começo do balde
+    total: int
+
+
+class TotalPorSistema(TypedDict):
+    sistema: str
+    total: int
+
+
+class TotalPorClasse(TypedDict):
+    erro_classe: str  # "sem classe" quando a falha não trouxe classe
+    total: int
+
+
+class TotalPorTipo(TypedDict):
+    tipo_origem: TipoOrigem
+    total: int
+
+
+class FaixaIdade(TypedDict):
+    faixa: Literal["1h", "24h", "7d", "mais"]
+    s1: int  # abertas em status 1
+    s2: int  # abertas em status 2
+
+
+class Abertas(TypedDict):
+    calculado_em: str | None  # None até o primeiro cálculo
+    total: int
+    sem_responsavel: int
+    por_idade: list[FaixaIdade]
+
+
+class Resumo(TypedDict):
+    intervalo: Literal["minuto", "hora", "dia"]
+    de: str  # janela efetiva
+    ate: str
+    serie: list[PontoSerie]
+    total: int
+    total_anterior: int
+    por_sistema: list[TotalPorSistema]
+    por_classe: list[TotalPorClasse]
+    por_tipo: list[TotalPorTipo]
+    abertas: Abertas
