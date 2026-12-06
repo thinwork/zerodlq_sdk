@@ -1,7 +1,7 @@
 ﻿// Exemplos para Free Pascal e Lazarus. Defina antes de rodar:
 //   ZERODLQ_URL=https://zerodlq.exemplo.invalid
 //   ZERODLQ_CHAVE=zdlq_xxxxxxxx...
-// Uso: ExemplosFPC incluir | alterar <guid> | consultar | agrupadas | batimento | job | sistemas
+// Uso: ExemplosFPC incluir | alterar <guid> | consultar | agrupadas | batimento | job | sistemas | resumo
 // Os exemplos para Delphi são os arquivos .dpr desta pasta.
 program ExemplosFPC;
 
@@ -215,6 +215,39 @@ begin
   end;
 end;
 
+// Resumo das últimas 24 horas: totais, causas que mais se repetem e falhas abertas.
+procedure Resumo;
+var
+  Filtros: TJSONObject;
+  Dados: TZeroDLQResumo;
+  I: Integer;
+begin
+  Filtros := Periodo(1);
+  try
+    // Opcionais: Filtros.Add('sistema', 'sistema-exemplo'); Filtros.Add('tipo_origem', 'kafka');
+    try
+      Dados := Api.Resumo(Filtros);
+      Writeln(Dados.Total, ' falhas (', Dados.TotalAnterior, ' no período anterior), balde de ', Dados.Intervalo);
+      for I := 0 to High(Dados.PorClasse) do
+        Writeln('  ', Dados.PorClasse[I].ErroClasse, ': ', Dados.PorClasse[I].Total);
+      // Vazio até a API calcular as abertas pela primeira vez.
+      Writeln('abertas: ', Dados.Abertas.Total, ' (', Dados.Abertas.SemResponsavel,
+        ' sem responsável), calculado em ', Dados.Abertas.CalculadoEm);
+      for I := 0 to High(Dados.Abertas.PorIdade) do
+        Writeln('  ', Dados.Abertas.PorIdade[I].Faixa, ': ', Dados.Abertas.PorIdade[I].S1, ' em aberto, ',
+          Dados.Abertas.PorIdade[I].S2, ' reprocessadas');
+    except
+      on E: EZeroDLQ do
+        if E.Erro = 'consulta_pesada' then
+          Writeln('período grande demais para o resumo: use uma janela menor')
+        else
+          raise;
+    end;
+  finally
+    Filtros.Free;
+  end;
+end;
+
 var
   Comando: string;
 begin
@@ -230,7 +263,8 @@ begin
     else if Comando = 'batimento' then Batimento
     else if Comando = 'job' then Job
     else if Comando = 'sistemas' then Sistemas
-    else Writeln('uso: ExemplosFPC incluir | alterar <guid> | consultar | agrupadas | batimento | job | sistemas');
+    else if Comando = 'resumo' then Resumo
+    else Writeln('uso: ExemplosFPC incluir | alterar <guid> | consultar | agrupadas | batimento | job | sistemas | resumo');
   finally
     Api.Free;
   end;

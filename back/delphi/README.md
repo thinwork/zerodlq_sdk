@@ -199,8 +199,19 @@ lazbuild ZeroDLQTestsFPC.lpi
 | `Agrupadas(Filtros)` | Causas que mais se repetem. |
 | `Batimento` | Avisa que o processo está vivo. |
 | `Sistemas` | Último contato de cada sistema. |
+| `Resumo(Filtros)` | Totais e série de chegadas do período, mais a situação atual das falhas abertas. |
 
 Entradas e respostas são `TJSONObject` / `TJSONArray` com os nomes do contrato (`openapi.yaml`). **O que você passa continua seu; o que o método devolve é seu e precisa de `Free`.** O item recebido no `ConsultarTodas` só vale durante a chamada. Os valores de status estão em `TZeroDLQStatus`. `de` e `ate` são obrigatórios nas consultas, com janela de até 31 dias.
+
+### Resumo
+
+`Resumo` devolve um `TZeroDLQResumo` (record, sem `Free`) com os campos de `GET /v1/resumo` na grafia do Pascal: `Intervalo` (`minuto`, `hora` ou `dia`), `De`, `Ate`, `Serie`, `Total`, `TotalAnterior`, `PorSistema`, `PorClasse`, `PorTipo` e `Abertas` (`CalculadoEm`, `Total`, `SemResponsavel`, `PorIdade`). Datas são o texto ISO 8601 da API. `Abertas.CalculadoEm` vem vazio até a API fazer o primeiro cálculo.
+
+Os filtros continuam um `TJSONObject`: `de` e `ate` são obrigatórios; `sistema` e `tipo_origem` são opcionais. Qualquer outro nome (`status`, `limite`, `cursor`...) levanta `EArgumentException` antes de enviar, porque a rota não os aceita. Use para `de` e `ate` o mesmo formato das consultas (ISO 8601 com no máximo milissegundos; a API recusa 8 ou mais casas na fração de segundo). Janela pedida acima de 1 h: a API arredonda para horas cheias UTC e devolve a janela efetiva em `De` e `Ate`.
+
+Para um período grande demais a API responde 503 com `consulta_pesada`: sai como `EZeroDLQ` com `Status = 503` e `Erro = 'consulta_pesada'`. O SDK não repete; peça uma janela menor.
+
+Exemplos: [exemplos/Resumo.dpr](exemplos/Resumo.dpr) (Delphi) e o comando `resumo` de [exemplos/ExemplosFPC.lpr](exemplos/ExemplosFPC.lpr).
 
 Cada chamada abre a sua própria sessão HTTP, sem estado compartilhado além da configuração. A conexão não é reaproveitada.
 
