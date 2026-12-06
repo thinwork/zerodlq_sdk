@@ -389,6 +389,117 @@ begin
   Api.Sistemas.Free;
 end;
 
+procedure TestarResumo;
+var
+  LFiltros: TJSONObject;
+  LResumo: TZeroDLQResumo;
+  LAlvo: string;
+
+  procedure RecusaFiltros(const AJson, ADescricao: string);
+  var
+    LRecusa: TJSONObject;
+  begin
+    LRecusa := Json(AJson);
+    try
+      try
+        Api.Resumo(LRecusa);
+        Verificar(False, 'deveria recusar: ' + ADescricao);
+      except
+        on EArgumentException do
+          Verificar(True, ADescricao);
+      end;
+    finally
+      LRecusa.Free;
+    end;
+  end;
+
+begin
+  Servidor.Zerar;
+  Servidor.Programar(200, '{"intervalo":"hora","de":"2000-01-01T00:00:00Z","ate":"2000-01-01T02:00:00Z","serie":[{"inicio":"2000-01-01T00:00:00Z","total":3},{"inicio":"2000-01-01T01:00:00Z","total":0}],"total":3,"total_anterior":5,"por_sistema":[{"sistema":"sistema-exemplo","total":3}],"por_classe":[{"erro_classe":"sem classe","total":2},{"erro_classe":"ErroDeValidacao","total":1}],"por_tipo":[{"tipo_origem":"kafka","total":3}],"abertas":{"calculado_em":null,"total":4,"sem_responsavel":1,"por_idade":[{"faixa":"1h","s1":1,"s2":0},{"faixa":"24h","s1":2,"s2":0},{"faixa":"7d","s1":0,"s2":1},{"faixa":"mais","s1":0,"s2":0}]}}');
+  LFiltros := Json('{"de":"2000-01-01T00:00:00+03:00","ate":"2000-01-01T02:00:00Z","sistema":"sistema-exemplo","tipo_origem":"kafka"}');
+  try
+    LResumo := Api.Resumo(LFiltros);
+  finally
+    LFiltros.Free;
+  end;
+  LAlvo := Servidor.Chamadas[0].Linha;
+  Verificar(Contem(LAlvo, '/v1/resumo?de='), 'caminho do resumo: ' + LAlvo);
+  Verificar(Contem(LAlvo, '%2B03'), '+ do fuso codificado: ' + LAlvo);
+  Verificar(Contem(LAlvo, 'sistema=sistema-exemplo') and Contem(LAlvo, 'tipo_origem=kafka'), 'filtros opcionais: ' + LAlvo);
+  Verificar(not Contem(LAlvo, 'status') and not Contem(LAlvo, 'limite') and not Contem(LAlvo, 'cursor'), 'sem status, limite nem cursor');
+  Verificar(Contem(LAlvo, 'GET '), 'GET');
+  Verificar(Servidor.Chamadas[0].Corpo = '', 'GET sem corpo');
+  Verificar(LResumo.Intervalo = 'hora', 'intervalo') ;
+  Verificar((LResumo.De = '2000-01-01T00:00:00Z') and (LResumo.Ate = '2000-01-01T02:00:00Z'), 'janela efetiva');
+  Verificar((LResumo.Total = 3) and (LResumo.TotalAnterior = 5), 'totais');
+  Verificar((Length(LResumo.Serie) = 2) and (LResumo.Serie[0].Inicio = '2000-01-01T00:00:00Z') and (LResumo.Serie[0].Total = 3) and (LResumo.Serie[1].Total = 0), 'série');
+  Verificar((Length(LResumo.PorSistema) = 1) and (LResumo.PorSistema[0].Sistema = 'sistema-exemplo') and (LResumo.PorSistema[0].Total = 3), 'por sistema');
+  Verificar((Length(LResumo.PorClasse) = 2) and (LResumo.PorClasse[0].ErroClasse = 'sem classe') and (LResumo.PorClasse[1].Total = 1), 'por classe');
+  Verificar((Length(LResumo.PorTipo) = 1) and (LResumo.PorTipo[0].TipoOrigem = 'kafka') and (LResumo.PorTipo[0].Total = 3), 'por tipo');
+  Verificar(LResumo.Abertas.CalculadoEm = '', 'calculado_em nulo');
+  Verificar((LResumo.Abertas.Total = 4) and (LResumo.Abertas.SemResponsavel = 1), 'abertas');
+  Verificar((Length(LResumo.Abertas.PorIdade) = 4) and (LResumo.Abertas.PorIdade[0].Faixa = '1h') and (LResumo.Abertas.PorIdade[1].S1 = 2) and (LResumo.Abertas.PorIdade[2].S2 = 1) and (LResumo.Abertas.PorIdade[3].Faixa = 'mais'), 'por idade');
+
+  Servidor.Zerar;
+  Servidor.Programar(200, '{"intervalo":"dia","de":"2000-01-01T00:00:00Z","ate":"2000-01-01T02:00:00Z","serie":[{"inicio":"2000-01-01T00:00:00Z","total":3},{"inicio":"2000-01-01T01:00:00Z","total":0}],"total":3,"total_anterior":5,"por_sistema":[{"sistema":"sistema-exemplo","total":3}],"por_classe":[{"erro_classe":"sem classe","total":2},{"erro_classe":"ErroDeValidacao","total":1}],"por_tipo":[{"tipo_origem":"kafka","total":3}],"abertas":{"calculado_em":"2000-01-02T00:00:00Z","total":4,"sem_responsavel":1,"por_idade":[{"faixa":"1h","s1":1,"s2":0},{"faixa":"24h","s1":2,"s2":0},{"faixa":"7d","s1":0,"s2":1},{"faixa":"mais","s1":0,"s2":0}]}}');
+  Servidor.Programar(200, '{"intervalo":"minuto","de":"2000-01-01T00:00:00Z","ate":"2000-01-01T02:00:00Z","serie":[{"inicio":"2000-01-01T00:00:00Z","total":3},{"inicio":"2000-01-01T01:00:00Z","total":0}],"total":3,"total_anterior":5,"por_sistema":[{"sistema":"sistema-exemplo","total":3}],"por_classe":[{"erro_classe":"sem classe","total":2},{"erro_classe":"ErroDeValidacao","total":1}],"por_tipo":[{"tipo_origem":"kafka","total":3}],"abertas":{"calculado_em":null,"total":4,"sem_responsavel":1,"por_idade":[{"faixa":"1h","s1":1,"s2":0},{"faixa":"24h","s1":2,"s2":0},{"faixa":"7d","s1":0,"s2":1},{"faixa":"mais","s1":0,"s2":0}]}}');
+  LFiltros := Periodo;
+  try
+    LResumo := Api.Resumo(LFiltros);
+    Verificar((LResumo.Intervalo = 'dia') and (LResumo.Abertas.CalculadoEm = '2000-01-02T00:00:00Z'), 'intervalo dia, calculado_em preenchido');
+    LResumo := Api.Resumo(LFiltros);
+    Verificar(LResumo.Intervalo = 'minuto', 'intervalo minuto');
+  finally
+    LFiltros.Free;
+  end;
+  LAlvo := Servidor.Chamadas[0].Linha;
+  Verificar(not Contem(LAlvo, 'sistema=') and not Contem(LAlvo, 'tipo_origem='), 'sem filtros opcionais');
+
+  // 503 consulta_pesada: erro da API, uma só requisição (sem repetição).
+  Servidor.Zerar;
+  Servidor.Programar(503, '{"erro":"consulta_pesada","mensagem":"Período grande demais: reduza a janela."}');
+  LFiltros := Periodo;
+  try
+    try
+      Api.Resumo(LFiltros);
+      Verificar(False, 'consulta_pesada deveria dar erro');
+    except
+      on E: EZeroDLQ do
+        Verificar((E.Status = 503) and (E.Erro = 'consulta_pesada') and Contem(E.Message, 'reduza a janela'),
+          Format('consulta_pesada: veio %d %s', [E.Status, E.Erro]));
+    end;
+  finally
+    LFiltros.Free;
+  end;
+  Verificar(Servidor.Chamadas.Count = 1, 'consulta_pesada não é repetida');
+
+  // 400 da API.
+  Servidor.Zerar;
+  Servidor.Programar(400, '{"erro":"validacao","mensagem":"Parâmetros inválidos","campos":[{"campo":"de","problema":"obrigatório"}]}');
+  LFiltros := Periodo;
+  try
+    try
+      Api.Resumo(LFiltros);
+      Verificar(False, '400 deveria dar erro');
+    except
+      on E: EZeroDLQ do
+        Verificar((E.Status = 400) and (E.Erro = 'validacao') and (Length(E.Campos) = 1) and (E.Campos[0].Campo = 'de'),
+          Format('400: veio %d %s', [E.Status, E.Erro]));
+    end;
+  finally
+    LFiltros.Free;
+  end;
+
+  // Filtros que a rota não tem: recusados antes de enviar.
+  Servidor.Zerar;
+  RecusaFiltros('{"de":"2000-01-01T00:00:00Z","ate":"2000-01-02T00:00:00Z","limite":10}', 'limite recusado');
+  RecusaFiltros('{"de":"2000-01-01T00:00:00Z","ate":"2000-01-02T00:00:00Z","status":[1]}', 'status recusado');
+  RecusaFiltros('{"de":"2000-01-01T00:00:00Z","ate":"2000-01-02T00:00:00Z","cursor":"c"}', 'cursor recusado');
+  RecusaFiltros('{"ate":"2000-01-02T00:00:00Z"}', 'de obrigatório');
+  RecusaFiltros('{"de":"2000-01-01T00:00:00Z","ate":""}', 'ate obrigatório');
+  Verificar(Servidor.Chamadas.Count = 0, 'filtro inválido não chega ao servidor');
+end;
+
 procedure TestarErros;
 var
   LRapido: TZeroDLQ;
@@ -497,6 +608,7 @@ begin
       Rodar('inclusão e status', TestarInclusaoEStatus);
       Rodar('guid', TestarGuid);
       Rodar('consultas', TestarConsultas);
+      Rodar('resumo', TestarResumo);
       Rodar('certificado inválido', TestarCertificadoInvalido);
       Rodar('erros', TestarErros);
     finally

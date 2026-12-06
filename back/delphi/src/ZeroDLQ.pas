@@ -38,6 +38,55 @@ type
     Problema: string;
   end;
 
+  /// Itens de TZeroDLQResumo, com os nomes do contrato na grafia do Pascal.
+  /// As datas ficam como o texto ISO 8601 que a API devolve.
+  TZeroDLQSerie = record
+    Inicio: string;
+    Total: Int64;
+  end;
+
+  TZeroDLQPorSistema = record
+    Sistema: string;
+    Total: Int64;
+  end;
+
+  TZeroDLQPorClasse = record
+    ErroClasse: string;
+    Total: Int64;
+  end;
+
+  TZeroDLQPorTipo = record
+    TipoOrigem: string;
+    Total: Int64;
+  end;
+
+  TZeroDLQPorIdade = record
+    Faixa: string; // '1h', '24h', '7d' ou 'mais'
+    S1: Int64;
+    S2: Int64;
+  end;
+
+  TZeroDLQAbertas = record
+    /// Vazio enquanto a API ainda não calculou (calculado_em nulo).
+    CalculadoEm: string;
+    Total: Int64;
+    SemResponsavel: Int64;
+    PorIdade: TArray<TZeroDLQPorIdade>;
+  end;
+
+  TZeroDLQResumo = record
+    Intervalo: string; // 'minuto', 'hora' ou 'dia'
+    De: string;
+    Ate: string;
+    Serie: TArray<TZeroDLQSerie>;
+    Total: Int64;
+    TotalAnterior: Int64;
+    PorSistema: TArray<TZeroDLQPorSistema>;
+    PorClasse: TArray<TZeroDLQPorClasse>;
+    PorTipo: TArray<TZeroDLQPorTipo>;
+    Abertas: TZeroDLQAbertas;
+  end;
+
   /// Resposta de erro da API. Rede, TLS e timeout saem como outra exceção
   /// (no Free Pascal, EZeroDLQTransporte; no Delphi, a nativa da RTL).
   EZeroDLQ = class(Exception)
@@ -95,6 +144,11 @@ type
     function Agrupadas(AFiltros: TJSONObject): TJSONArray;
     procedure Batimento;
     function Sistemas: TJSONArray;
+    /// Filtros: de e ate (obrigatórios), sistema e tipo_origem. Qualquer outro nome
+    /// (status, limite, cursor...) levanta EArgumentException: a rota não os aceita.
+    /// O resultado é um record, sem Free. Erro 503 consulta_pesada: EZeroDLQ com
+    /// Erro = 'consulta_pesada'; reduza o período e repita (o SDK não repete).
+    function Resumo(AFiltros: TJSONObject): TZeroDLQResumo;
   end;
 
 implementation
@@ -270,6 +324,91 @@ begin
   Result := TJSONArray(LValor);
 end;
 
+function ObjetoDe(AObjeto: TJSONObject; const ANome: string): TJSONObject;
+var
+  LValor: TValorJson;
+begin
+  LValor := Procurar(AObjeto, ANome);
+  if not (LValor is TJSONObject) then
+    raise EZeroDLQ.Create(200, 'interno', 'Resposta sem o objeto ' + ANome, nil);
+  Result := TJSONObject(LValor);
+end;
+
+function ItemDe(ALista: TJSONArray; AIndice: Integer): TJSONObject;
+begin
+  if not (ALista.Items[AIndice] is TJSONObject) then
+    raise EZeroDLQ.Create(200, 'interno', 'Resposta com item inesperado em uma lista', nil);
+  Result := TJSONObject(ALista.Items[AIndice]);
+end;
+
+function Inteiro(AObjeto: TJSONObject; const ANome: string): Int64;
+begin
+  Result := StrToInt64Def(string(Texto(AObjeto, ANome, '0')), 0);
+end;
+
+function LerResumo(AResposta: TJSONObject): TZeroDLQResumo;
+var
+  LLista: TJSONArray;
+  LAbertas, LItem: TJSONObject;
+  I: Integer;
+begin
+  Result.Intervalo := string(Texto(AResposta, 'intervalo', ''));
+  Result.De := string(Texto(AResposta, 'de', ''));
+  Result.Ate := string(Texto(AResposta, 'ate', ''));
+  Result.Total := Inteiro(AResposta, 'total');
+  Result.TotalAnterior := Inteiro(AResposta, 'total_anterior');
+
+  LLista := ListaDe(AResposta, 'serie');
+  SetLength(Result.Serie, LLista.Count);
+  for I := 0 to LLista.Count - 1 do
+  begin
+    LItem := ItemDe(LLista, I);
+    Result.Serie[I].Inicio := string(Texto(LItem, 'inicio', ''));
+    Result.Serie[I].Total := Inteiro(LItem, 'total');
+  end;
+
+  LLista := ListaDe(AResposta, 'por_sistema');
+  SetLength(Result.PorSistema, LLista.Count);
+  for I := 0 to LLista.Count - 1 do
+  begin
+    LItem := ItemDe(LLista, I);
+    Result.PorSistema[I].Sistema := string(Texto(LItem, 'sistema', ''));
+    Result.PorSistema[I].Total := Inteiro(LItem, 'total');
+  end;
+
+  LLista := ListaDe(AResposta, 'por_classe');
+  SetLength(Result.PorClasse, LLista.Count);
+  for I := 0 to LLista.Count - 1 do
+  begin
+    LItem := ItemDe(LLista, I);
+    Result.PorClasse[I].ErroClasse := string(Texto(LItem, 'erro_classe', ''));
+    Result.PorClasse[I].Total := Inteiro(LItem, 'total');
+  end;
+
+  LLista := ListaDe(AResposta, 'por_tipo');
+  SetLength(Result.PorTipo, LLista.Count);
+  for I := 0 to LLista.Count - 1 do
+  begin
+    LItem := ItemDe(LLista, I);
+    Result.PorTipo[I].TipoOrigem := string(Texto(LItem, 'tipo_origem', ''));
+    Result.PorTipo[I].Total := Inteiro(LItem, 'total');
+  end;
+
+  LAbertas := ObjetoDe(AResposta, 'abertas');
+  Result.Abertas.CalculadoEm := string(Texto(LAbertas, 'calculado_em', ''));
+  Result.Abertas.Total := Inteiro(LAbertas, 'total');
+  Result.Abertas.SemResponsavel := Inteiro(LAbertas, 'sem_responsavel');
+  LLista := ListaDe(LAbertas, 'por_idade');
+  SetLength(Result.Abertas.PorIdade, LLista.Count);
+  for I := 0 to LLista.Count - 1 do
+  begin
+    LItem := ItemDe(LLista, I);
+    Result.Abertas.PorIdade[I].Faixa := string(Texto(LItem, 'faixa', ''));
+    Result.Abertas.PorIdade[I].S1 := Inteiro(LItem, 's1');
+    Result.Abertas.PorIdade[I].S2 := Inteiro(LItem, 's2');
+  end;
+end;
+
 // Codificação própria: um '+' de fuso horário não pode chegar como espaço.
 function Codificar(const ATexto: TTextoJson): string;
 var
@@ -319,6 +458,26 @@ begin
   end;
   if Result <> '' then
     Result[1] := '?';
+end;
+
+// A rota /v1/resumo não tem status, limite nem cursor: recusa antes de enviar.
+procedure ConferirFiltrosDoResumo(AFiltros: TJSONObject);
+var
+  I: Integer;
+  LNome: TTextoJson;
+begin
+  for I := 0 to AFiltros.Count - 1 do
+  begin
+{$IFDEF FPC}
+    LNome := AFiltros.Names[I];
+{$ELSE}
+    LNome := AFiltros.Pairs[I].JsonString.Value;
+{$ENDIF}
+    if (LNome <> 'de') and (LNome <> 'ate') and (LNome <> 'sistema') and (LNome <> 'tipo_origem') then
+      raise EArgumentException.Create('ZeroDLQ: Resumo aceita só de, ate, sistema e tipo_origem');
+  end;
+  if (Texto(AFiltros, 'de', '') = '') or (Texto(AFiltros, 'ate', '') = '') then
+    raise EArgumentException.Create('ZeroDLQ: Resumo exige de e ate');
 end;
 
 // Impede que um valor vindo de fora mude o caminho da requisição.
@@ -663,6 +822,19 @@ end;
 function TZeroDLQ.Sistemas: TJSONArray;
 begin
   Result := BuscarLista('/v1/sistemas', 'sistemas');
+end;
+
+function TZeroDLQ.Resumo(AFiltros: TJSONObject): TZeroDLQResumo;
+var
+  LResposta: TJSONObject;
+begin
+  ConferirFiltrosDoResumo(AFiltros);
+  LResposta := Requisitar('GET', '/v1/resumo' + Consulta(AFiltros), nil);
+  try
+    Result := LerResumo(LResposta);
+  finally
+    LResposta.Free;
+  end;
 end;
 
 end.
