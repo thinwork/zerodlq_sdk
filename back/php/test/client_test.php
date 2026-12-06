@@ -137,6 +137,82 @@ $testes['detalhe, agrupadas e sistemas usam os caminhos do contrato'] = function
     );
 };
 
+const RESUMO = [
+    'intervalo' => 'hora',
+    'de' => '2000-01-01T00:00:00Z',
+    'ate' => '2000-01-02T00:00:00Z',
+    'serie' => [['inicio' => '2000-01-01T00:00:00Z', 'total' => 3], ['inicio' => '2000-01-01T01:00:00Z', 'total' => 0]],
+    'total' => 3,
+    'total_anterior' => 5,
+    'por_sistema' => [['sistema' => 'sistema-exemplo', 'total' => 3]],
+    'por_classe' => [['erro_classe' => 'sem classe', 'total' => 3]],
+    'por_tipo' => [['tipo_origem' => 'job', 'total' => 3]],
+    'abertas' => [
+        'calculado_em' => null,
+        'total' => 2,
+        'sem_responsavel' => 1,
+        'por_idade' => [
+            ['faixa' => '1h', 's1' => 1, 's2' => 0],
+            ['faixa' => '24h', 's1' => 0, 's2' => 1],
+            ['faixa' => '7d', 's1' => 0, 's2' => 0],
+            ['faixa' => 'mais', 's1' => 0, 's2' => 0],
+        ],
+    ],
+];
+
+$testes['resumo usa GET em /v1/resumo e devolve o corpo'] = function (): void {
+    $api = cliente($chamadas, [200, RESUMO]);
+    igual(RESUMO, $api->resumo(PERIODO));
+    $o = $chamadas[0];
+    igual('GET', $o[CURLOPT_CUSTOMREQUEST]);
+    igual('/v1/resumo', parse_url($o[CURLOPT_URL], PHP_URL_PATH));
+    igual(false, isset($o[CURLOPT_POSTFIELDS]));
+    igual(true, in_array('Authorization: Bearer ' . CHAVE, $o[CURLOPT_HTTPHEADER], true));
+};
+
+$testes['resumo: abertas.calculado_em nulo ou preenchido'] = function (): void {
+    $preenchido = RESUMO;
+    $preenchido['abertas']['calculado_em'] = '2000-01-02T00:00:30Z';
+    $api = cliente($chamadas, [200, RESUMO], [200, $preenchido]);
+    igual(null, $api->resumo(PERIODO)['abertas']['calculado_em']);
+    igual('2000-01-02T00:00:30Z', $api->resumo(PERIODO)['abertas']['calculado_em']);
+};
+
+$testes['resumo: intervalo minuto, hora e dia chegam como a API manda'] = function (): void {
+    $api = cliente($chamadas, ...array_map(fn (string $i) => [200, ['intervalo' => $i] + RESUMO], ['minuto', 'hora', 'dia']));
+    igual(['minuto', 'hora', 'dia'], [$api->resumo(PERIODO)['intervalo'], $api->resumo(PERIODO)['intervalo'], $api->resumo(PERIODO)['intervalo']]);
+};
+
+$testes['resumo: sistema e tipo_origem vão na query'] = function (): void {
+    $api = cliente($chamadas, [200, RESUMO]);
+    $api->resumo(PERIODO + ['sistema' => 'sistema-exemplo', 'tipo_origem' => 'job']);
+    igual(PERIODO + ['sistema' => 'sistema-exemplo', 'tipo_origem' => 'job'], parametros($chamadas[0]));
+};
+
+$testes['resumo: status, limite e cursor não vão na query'] = function (): void {
+    $api = cliente($chamadas, [200, RESUMO]);
+    $api->resumo(PERIODO + ['status' => [1], 'limite' => 10, 'cursor' => 'c']);
+    igual(PERIODO, parametros($chamadas[0]));
+};
+
+$testes['resumo: 503 consulta_pesada vira ZeroDLQException, sem repetir'] = function (): void {
+    $api = cliente($chamadas, [503, ['erro' => 'consulta_pesada', 'mensagem' => 'Período grande demais.']]);
+    $e = lanca(ZeroDLQException::class, fn () => $api->resumo(PERIODO));
+    igual(503, $e->status);
+    igual('consulta_pesada', $e->erro);
+    igual('Período grande demais.', $e->getMessage());
+    igual(1, count($chamadas));
+};
+
+$testes['resumo: 400 vira ZeroDLQException com os campos'] = function (): void {
+    $campos = [['campo' => 'limite', 'problema' => 'parâmetro desconhecido']];
+    $api = cliente($chamadas, [400, ['erro' => 'validacao', 'mensagem' => 'Campos inválidos.', 'campos' => $campos]]);
+    $e = lanca(ZeroDLQException::class, fn () => $api->resumo(PERIODO));
+    igual(400, $e->status);
+    igual('validacao', $e->erro);
+    igual($campos, $e->campos);
+};
+
 $testes['batimento não envia corpo e aceita 204'] = function (): void {
     $api = cliente($chamadas, [204]);
     $api->batimento();
