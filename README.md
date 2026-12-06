@@ -161,7 +161,7 @@ Outra linguagem? Use a coluna **Começar** da tabela abaixo.
 
 ## SDKs
 
-Os de servidor oferecem os mesmos oito métodos: as sete operações da API (incluir, alterar status, consultar, detalhe, agrupadas, batimento e sistemas) e a consulta de todas as páginas.
+Os de servidor oferecem os mesmos nove métodos: as oito operações da API (incluir, alterar status, consultar, detalhe, agrupadas, resumo, batimento e sistemas) e a consulta de todas as páginas.
 
 ### Servidor
 

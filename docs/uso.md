@@ -284,12 +284,13 @@ const zerodlq = new ZeroDLQNavegador({
 | Todas as páginas | `consultarTodas` | `consultar_todas` · `consultarTodas` | `ConsultarTodasAsync` | `ConsultarTodas` | `consultar_todas` |
 | Detalhe | `detalhe` | `detalhe` | `DetalheAsync` | `Detalhe` | `detalhe` |
 | Agrupadas | `agrupadas` | `agrupadas` | `AgrupadasAsync` | `Agrupadas` | `agrupadas` |
+| Resumo | `resumo` | `resumo` | `ResumoAsync` | `Resumo` | `resumo` |
 | Batimento | `batimento` | `batimento` | `BatimentoAsync` | `Batimento` | `batimento` |
 | Sistemas | `sistemas` | `sistemas` | `SistemasAsync` | `Sistemas` | `sistemas` |
 
 ¹ Onde há dois nomes, o primeiro é do Python e o segundo do PHP.
 
-"Todas as páginas" é o SDK percorrendo o cursor; as demais correspondem às sete operações da API. Os exemplos a seguir são em TypeScript.
+"Todas as páginas" é o SDK percorrendo o cursor; as demais correspondem às oito operações da API. Os exemplos a seguir são em TypeScript.
 
 ## Campos por tipo de origem
 
@@ -363,6 +364,16 @@ const grupos = await zerodlq.agrupadas({ ...periodo, limite: 10 });
 ```
 
 Cada grupo traz o total e a contagem por status. Para ver como casos iguais foram tratados, consulte com `assinatura: grupo.assinatura` e `status: [3, 4]` e abra o detalhe: o histórico tem o motivo.
+
+## Resumo para o painel
+
+```ts
+const resumo = await zerodlq.resumo({ ...periodo, sistema: "sistema-exemplo" });
+```
+
+Devolve, para o período, o total de chegadas e a série (`intervalo` `minuto`, `hora` ou `dia`, conforme a janela pedida), o total da janela anterior, a quebra por sistema, por classe de erro e por tipo de origem, e a situação atual das falhas abertas por idade. `de` e `ate` são obrigatórios; `sistema` e `tipo_origem` são opcionais; `status` e `limite` não existem nesta rota. Acima de 1 h a API arredonda a janela para horas cheias UTC e devolve a janela efetiva em `de` e `ate`.
+
+Período grande demais pode dar `503` com `consulta_pesada`: reduza o período ou filtre um sistema. Repetir a mesma chamada não ajuda, e o SDK não repete ([erros](erros.md)).
 
 ## Batimento
 
