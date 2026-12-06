@@ -100,6 +100,87 @@ test("detalhe, agrupadas e sistemas usam os caminhos do contrato", async () => {
   );
 });
 
+const RESUMO = {
+  intervalo: "hora",
+  de: "2000-01-01T00:00:00Z",
+  ate: "2000-01-02T00:00:00Z",
+  serie: [{ inicio: "2000-01-01T00:00:00Z", total: 3 }],
+  total: 3,
+  total_anterior: 1,
+  por_sistema: [{ sistema: "sistema-exemplo", total: 3 }],
+  por_classe: [{ erro_classe: "sem classe", total: 3 }],
+  por_tipo: [{ tipo_origem: "job", total: 3 }],
+  abertas: {
+    calculado_em: null,
+    total: 2,
+    sem_responsavel: 1,
+    por_idade: [
+      { faixa: "1h", s1: 1, s2: 0 },
+      { faixa: "24h", s1: 0, s2: 1 },
+      { faixa: "7d", s1: 0, s2: 0 },
+      { faixa: "mais", s1: 0, s2: 0 },
+    ],
+  },
+};
+
+test("resumo usa GET /v1/resumo e devolve a resposta tipada", async () => {
+  const preenchido = { ...RESUMO, abertas: { ...RESUMO.abertas, calculado_em: "2000-01-02T00:00:00Z" } };
+  const { api, chamadas } = cliente([200, RESUMO], [200, preenchido]);
+
+  const r = await api.resumo(PERIODO);
+  assert.deepEqual(r, RESUMO);
+  assert.equal(r.abertas.calculado_em, null);
+  const { pathname, searchParams } = new URL(chamadas[0].url);
+  assert.equal(pathname, "/v1/resumo");
+  assert.equal(chamadas[0].init.method, "GET");
+  assert.equal(chamadas[0].init.body, undefined);
+  assert.equal(searchParams.get("de"), PERIODO.de);
+  assert.equal(searchParams.get("ate"), PERIODO.ate);
+  assert.equal(searchParams.has("sistema"), false);
+  assert.equal(searchParams.has("tipo_origem"), false);
+
+  assert.equal((await api.resumo(PERIODO)).abertas.calculado_em, "2000-01-02T00:00:00Z");
+});
+
+test("resumo aceita os três intervalos", async () => {
+  const { api } = cliente(
+    [200, { ...RESUMO, intervalo: "minuto" }],
+    [200, { ...RESUMO, intervalo: "hora" }],
+    [200, { ...RESUMO, intervalo: "dia" }],
+  );
+  const lidos = [(await api.resumo(PERIODO)).intervalo, (await api.resumo(PERIODO)).intervalo, (await api.resumo(PERIODO)).intervalo];
+  assert.deepEqual(lidos, ["minuto", "hora", "dia"]);
+});
+
+test("resumo envia sistema e tipo_origem e nunca status nem limite", async () => {
+  const { api, chamadas } = cliente([200, RESUMO]);
+  // `as never` simula quem ignora os tipos (JavaScript): status e limite não podem chegar à API.
+  await api.resumo({ ...PERIODO, sistema: "sistema-exemplo", tipo_origem: "kafka", status: [1], limite: 10 } as never);
+  const busca = new URL(chamadas[0].url).searchParams;
+  assert.equal(busca.get("sistema"), "sistema-exemplo");
+  assert.equal(busca.get("tipo_origem"), "kafka");
+  assert.equal(busca.has("status"), false);
+  assert.equal(busca.has("limite"), false);
+});
+
+test("resumo: 503 consulta_pesada vira ZeroDLQError e não é repetido", async () => {
+  const { api, chamadas } = cliente([503, { erro: "consulta_pesada", mensagem: "Consulta pesada demais." }]);
+  await assert.rejects(api.resumo(PERIODO), (e: unknown) => {
+    assert.ok(e instanceof ZeroDLQError);
+    assert.equal(e.status, 503);
+    assert.equal(e.erro, "consulta_pesada");
+    assert.equal(e.message, "Consulta pesada demais.");
+    return true;
+  });
+  assert.equal(chamadas.length, 1);
+});
+
+test("resumo: 400 vira ZeroDLQError com os campos", async () => {
+  const campos = [{ campo: "de", problema: "obrigatório" }];
+  const { api } = cliente([400, { erro: "validacao", mensagem: "Campos inválidos.", campos }]);
+  await assert.rejects(api.resumo(PERIODO), { name: "ZeroDLQError", status: 400, erro: "validacao", campos });
+});
+
 test("batimento não envia corpo e aceita 204", async () => {
   const { api, chamadas } = cliente([204]);
   assert.equal(await api.batimento(), undefined);

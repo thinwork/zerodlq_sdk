@@ -56,6 +56,7 @@ A `chave` com espaço, quebra de linha ou caractere de controle também é recus
 | `consultarTodas(filtros)` | Percorre todas as páginas. |
 | `detalhe(guid)` | Payload, headers, stack trace e histórico. |
 | `agrupadas(filtros)` | Causas que mais se repetem. |
+| `resumo(filtros)` | Totais, série de chegadas e falhas abertas do período. |
 | `batimento()` | Avisa que o processo está vivo. |
 | `sistemas()` | Último contato de cada sistema. |
 
@@ -68,6 +69,17 @@ for await (const falha of zerodlq.consultarTodas({ de, ate, status: [1] })) {
 ```
 
 `de` e `ate` são obrigatórios, com janela de até 31 dias.
+
+## Resumo
+
+```ts
+const resumo = await zerodlq.resumo({ de, ate, tipo_origem: "job" });
+console.log(resumo.total, resumo.total_anterior, resumo.abertas.total);
+```
+
+`de` e `ate` são obrigatórios; `sistema` e `tipo_origem` são opcionais. Não há `status` nem `limite`: a API recusa (400). A resposta traz `intervalo` (`minuto`, `hora` ou `dia`), a série de chegadas, os totais por sistema, classe e tipo, e `abertas`, a situação atual das falhas em status 1 e 2. `abertas.calculado_em` é `null` até o primeiro cálculo. Acima de 1 h, `de` e `ate` da resposta são a janela efetiva, em horas cheias UTC.
+
+Se o período for pesado demais, a API responde 503 com `erro === "consulta_pesada"`. O SDK não repete: reduza o período ou filtre um `sistema`.
 
 ## Erros
 
