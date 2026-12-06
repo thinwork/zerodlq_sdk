@@ -22,6 +22,7 @@
 | 415 | `tipo_nao_suportado` | `Content-Type` diferente de `application/json`. | Enviar JSON. |
 | 500 | `interno` | Qualquer outro erro. | Guardar a falha e investigar. |
 | 503 | `indisponivel` | Serviço temporariamente indisponível. | Tentar mais tarde. |
+| 503 | `consulta_pesada` | Só em `consultar`, `agrupadas` e `resumo`: a consulta passou de 5 s e foi cancelada. | Reduzir o período ou filtrar um sistema. Repetir a mesma chamada não ajuda. |
 
 ## Nos SDKs de servidor
 
