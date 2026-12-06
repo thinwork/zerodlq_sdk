@@ -139,6 +139,72 @@ export interface Sistema {
   ultimo_contato_em: string | null;
 }
 
+/** Não há `status` nem `limite` no resumo: a API recusa (400). */
+export interface FiltrosResumo {
+  /** Início do período (ISO 8601 com fuso), inclusivo. */
+  de: string;
+  /** Fim do período, exclusivo. */
+  ate: string;
+  tipo_origem?: TipoOrigem;
+  /** Só vale para a chave do painel. */
+  sistema?: string;
+}
+
+export interface ResumoSerie {
+  inicio: string;
+  total: number;
+}
+
+export interface ResumoPorSistema {
+  sistema: string;
+  total: number;
+}
+
+export interface ResumoPorClasse {
+  /** Sem classe na falha: vem o texto `sem classe`. */
+  erro_classe: string;
+  total: number;
+}
+
+export interface ResumoPorTipo {
+  tipo_origem: TipoOrigem;
+  total: number;
+}
+
+export interface ResumoPorIdade {
+  /** `1h` até 1 h; `24h` de 1 a 24 h; `7d` de 1 a 7 dias; `mais` acima de 7 dias. */
+  faixa: "1h" | "24h" | "7d" | "mais";
+  /** Contagem em status 1. */
+  s1: number;
+  /** Contagem em status 2. */
+  s2: number;
+}
+
+/** Situação atual das falhas em status 1 e 2; ignora `de` e `ate`. */
+export interface ResumoAbertas {
+  /** `null` até o primeiro cálculo. */
+  calculado_em: string | null;
+  total: number;
+  sem_responsavel: number;
+  por_idade: ResumoPorIdade[];
+}
+
+export interface Resumo {
+  /** `minuto` se a janela pedida tem até 1 h; `hora` até 48 h; senão `dia`. */
+  intervalo: "minuto" | "hora" | "dia";
+  /** Início efetivo da janela (acima de 1 h, arredondado para a hora cheia UTC). */
+  de: string;
+  /** Fim efetivo da janela. */
+  ate: string;
+  serie: ResumoSerie[];
+  total: number;
+  total_anterior: number;
+  por_sistema: ResumoPorSistema[];
+  por_classe: ResumoPorClasse[];
+  por_tipo: ResumoPorTipo[];
+  abertas: ResumoAbertas;
+}
+
 export type CodigoErro =
   | "validacao"
   | "nao_autenticado"
@@ -147,6 +213,7 @@ export type CodigoErro =
   | "muito_grande"
   | "tipo_nao_suportado"
   | "indisponivel"
+  | "consulta_pesada"
   | "interno";
 
 export interface CampoInvalido {
@@ -232,6 +299,15 @@ export class ZeroDLQ {
   async agrupadas(filtros: FiltrosComuns): Promise<Grupo[]> {
     const caminho = "/v1/falhas-agrupadas" + query(filtros as unknown as Parametros);
     return (await this.#requisitar<{ grupos: Grupo[] }>("GET", caminho)).grupos;
+  }
+
+  /**
+   * Totais, série e falhas abertas do período. Erro 503 `consulta_pesada`: a consulta passou
+   * do limite de tempo; reduza o período ou filtre um sistema. Não é repetida: repetir não ajuda.
+   */
+  resumo(filtros: FiltrosResumo): Promise<Resumo> {
+    const { de, ate, sistema, tipo_origem } = filtros;
+    return this.#requisitar("GET", "/v1/resumo" + query({ de, ate, sistema, tipo_origem }));
   }
 
   batimento(): Promise<void> {
