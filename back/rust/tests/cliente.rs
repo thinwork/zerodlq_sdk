@@ -461,3 +461,139 @@ fn client_hello_oferece_x25519mlkem768() {
     );
     assert!(chaves.contains(&X25519MLKEM768), "key_share: {chaves:04x?}");
 }
+
+fn resumo_json(intervalo: &str, calculado_em: Value) -> Value {
+    json!({
+        "intervalo": intervalo, "de": DE, "ate": ATE,
+        "serie": [{"inicio": DE, "total": 3}, {"inicio": "2000-01-01T01:00:00Z", "total": 0}],
+        "total": 3, "total_anterior": 1,
+        "por_sistema": [{"sistema": "sistema-exemplo", "total": 3}],
+        "por_classe": [{"erro_classe": "sem classe", "total": 3}],
+        "por_tipo": [{"tipo_origem": "kafka", "total": 3}],
+        "abertas": {
+            "calculado_em": calculado_em, "total": 2, "sem_responsavel": 1,
+            "por_idade": [
+                {"faixa": "1h", "s1": 1, "s2": 0}, {"faixa": "24h", "s1": 0, "s2": 1},
+                {"faixa": "7d", "s1": 0, "s2": 0}, {"faixa": "mais", "s1": 0, "s2": 0}
+            ]
+        }
+    })
+}
+
+fn periodo_resumo() -> FiltrosResumo {
+    FiltrosResumo {
+        de: DE.into(),
+        ate: ATE.into(),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn resumo_le_a_resposta_com_calculado_em_nulo_e_preenchido() {
+    let (api, pedidos) = cliente(vec![
+        (200, resumo_json("hora", Value::Null)),
+        (200, resumo_json("minuto", json!("2000-01-01T00:00:30Z"))),
+        (200, resumo_json("dia", Value::Null)),
+    ]);
+    let r = api.resumo(&periodo_resumo()).unwrap();
+    assert_eq!(r.intervalo, Intervalo::Hora);
+    assert_eq!((r.de.as_str(), r.ate.as_str()), (DE, ATE));
+    assert_eq!((r.serie.len(), r.serie[1].total), (2, 0));
+    assert_eq!((r.total, r.total_anterior), (3, 1));
+    assert_eq!(r.por_sistema[0].sistema, "sistema-exemplo");
+    assert_eq!(r.por_classe[0].erro_classe, "sem classe");
+    assert_eq!(r.por_tipo[0].tipo_origem, TipoOrigem::Kafka);
+    assert_eq!(r.abertas.calculado_em, None);
+    assert_eq!((r.abertas.total, r.abertas.sem_responsavel), (2, 1));
+    assert_eq!(r.abertas.por_idade.len(), 4);
+    assert_eq!(r.abertas.por_idade[1].faixa, "24h");
+    assert_eq!(r.abertas.por_idade[1].s2, 1);
+
+    let r = api.resumo(&periodo_resumo()).unwrap();
+    assert_eq!(r.intervalo, Intervalo::Minuto);
+    assert_eq!(
+        r.abertas.calculado_em.as_deref(),
+        Some("2000-01-01T00:00:30Z")
+    );
+    assert_eq!(
+        api.resumo(&periodo_resumo()).unwrap().intervalo,
+        Intervalo::Dia
+    );
+
+    let p = pedidos.recv().unwrap();
+    assert!(p.linha.starts_with("GET /v1/resumo?"), "{}", p.linha);
+    assert!(
+        p.cabecalhos
+            .contains(&format!("authorization: bearer {CHAVE}"))
+    );
+}
+
+#[test]
+fn resumo_envia_so_de_ate_e_os_filtros_pedidos() {
+    let (api, pedidos) = cliente(vec![
+        (200, resumo_json("hora", Value::Null)),
+        (200, resumo_json("hora", Value::Null)),
+    ]);
+    let filtros = FiltrosResumo {
+        tipo_origem: Some(TipoOrigem::Kafka),
+        sistema: Some("sistema-exemplo".into()),
+        ..periodo_resumo()
+    };
+    api.resumo(&filtros).unwrap();
+    api.resumo(&periodo_resumo()).unwrap();
+    let query = |linha: String| {
+        let alvo = linha.split(' ').nth(1).unwrap().to_owned();
+        let mut pares: Vec<String> = alvo
+            .split_once('?')
+            .unwrap()
+            .1
+            .split('&')
+            .map(Into::into)
+            .collect();
+        pares.sort();
+        pares.join("&")
+    };
+    assert_eq!(
+        query(pedidos.recv().unwrap().linha),
+        "ate=2000-01-02T00%3A00%3A00Z&de=2000-01-01T00%3A00%3A00Z&sistema=sistema-exemplo&tipo_origem=kafka"
+    );
+    // Sem status nem limite: a API devolve 400 se aparecerem.
+    assert_eq!(
+        query(pedidos.recv().unwrap().linha),
+        "ate=2000-01-02T00%3A00%3A00Z&de=2000-01-01T00%3A00%3A00Z"
+    );
+}
+
+#[test]
+fn resumo_recusa_status_e_limite_na_entrada_serializada() {
+    for extra in [r#""status":[1]"#, r#""limite":10"#] {
+        let json = format!(r#"{{"de":"{DE}","ate":"{ATE}",{extra}}}"#);
+        assert!(
+            serde_json::from_str::<FiltrosResumo>(&json).is_err(),
+            "{json}"
+        );
+    }
+}
+
+#[test]
+fn resumo_consulta_pesada_e_validacao_viram_erro_da_api_sem_repeticao() {
+    let (api, pedidos) = cliente(vec![
+        (
+            503,
+            json!({"erro": "consulta_pesada", "mensagem": "A consulta passou do tempo."}),
+        ),
+        (
+            400,
+            json!({"erro": "validacao", "mensagem": "Campos inválidos.",
+                   "campos": [{"campo": "de", "problema": "obrigatório"}]}),
+        ),
+    ]);
+    let e = erro_api(api.resumo(&periodo_resumo()).map(drop));
+    assert_eq!((e.status, e.erro), (503, CodigoErro::ConsultaPesada));
+    assert_eq!(e.mensagem, "A consulta passou do tempo.");
+    assert_eq!(serde_json::to_value(&e).unwrap()["erro"], "consulta_pesada");
+    let e = erro_api(api.resumo(&FiltrosResumo::default()).map(drop));
+    assert_eq!((e.status, e.erro), (400, CodigoErro::Validacao));
+    assert_eq!(e.campos[0].campo, "de");
+    assert_eq!(pedidos.try_iter().count(), 2);
+}

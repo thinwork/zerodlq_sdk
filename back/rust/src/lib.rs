@@ -186,6 +186,85 @@ pub struct FiltrosConsulta {
     pub cursor: Option<String>,
 }
 
+/// Filtros de `resumo`. `de` e `ate` são obrigatórios (ISO 8601). Esta rota não tem
+/// `status` nem `limite`: a API os recusa, e aqui eles nem existem.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FiltrosResumo {
+    pub de: String,
+    pub ate: String,
+    pub tipo_origem: Option<TipoOrigem>,
+    /// Só vale para a chave do painel.
+    pub sistema: Option<String>,
+}
+
+/// Largura dos baldes da série, decidida pela janela pedida.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Intervalo {
+    Minuto,
+    Hora,
+    Dia,
+}
+
+/// Resposta de `resumo`. `de` e `ate` são a janela efetiva, que pode ser maior que a pedida.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Resumo {
+    pub intervalo: Intervalo,
+    pub de: String,
+    pub ate: String,
+    pub serie: Vec<BaldeResumo>,
+    pub total: u64,
+    pub total_anterior: u64,
+    pub por_sistema: Vec<TotalSistema>,
+    pub por_classe: Vec<TotalClasse>,
+    pub por_tipo: Vec<TotalTipoOrigem>,
+    pub abertas: Abertas,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BaldeResumo {
+    pub inicio: String,
+    pub total: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TotalSistema {
+    pub sistema: String,
+    pub total: u64,
+}
+
+/// Classe ausente vem como o texto `sem classe`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TotalClasse {
+    pub erro_classe: String,
+    pub total: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TotalTipoOrigem {
+    pub tipo_origem: TipoOrigem,
+    pub total: u64,
+}
+
+/// Situação atual das falhas em status 1 e 2; ignora `de` e `ate`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Abertas {
+    /// `None` até o primeiro cálculo.
+    pub calculado_em: Option<String>,
+    pub total: u64,
+    pub sem_responsavel: u64,
+    pub por_idade: Vec<FaixaIdade>,
+}
+
+/// `faixa` é `1h`, `24h`, `7d` ou `mais`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FaixaIdade {
+    pub faixa: String,
+    pub s1: u64,
+    pub s2: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FalhaIncluida {
     pub guid: String,
@@ -281,6 +360,8 @@ pub enum CodigoErro {
     MuitoGrande,
     TipoNaoSuportado,
     Indisponivel,
+    /// 503: o período é grande demais; reduza a janela ou filtre um sistema. Repetir não ajuda.
+    ConsultaPesada,
     /// Também usado para código desconhecido e corpo que não é JSON.
     #[default]
     #[serde(other)]
@@ -450,6 +531,12 @@ impl ZeroDLQ {
         }
         let caminho = format!("/v1/falhas-agrupadas{}", query(filtros)?);
         Ok(self.obter::<Resposta>(Method::GET, &caminho, None)?.grupos)
+    }
+
+    /// Totais e série do período e situação atual das abertas. Período grande pode dar
+    /// `CodigoErro::ConsultaPesada` (503).
+    pub fn resumo(&self, filtros: &FiltrosResumo) -> Result<Resumo> {
+        self.obter(Method::GET, &format!("/v1/resumo{}", query(filtros)?), None)
     }
 
     pub fn batimento(&self) -> Result<()> {

@@ -31,6 +31,10 @@ name = "acompanhar"
 path = "exemplos/acompanhar.rs"
 
 [[example]]
+name = "resumo"
+path = "exemplos/resumo.rs"
+
+[[example]]
 name = "capturar_no_job"
 path = "exemplos/capturar_no_job.rs"
 
