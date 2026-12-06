@@ -100,7 +100,7 @@ paths:
         "400": { $ref: "#/components/responses/Validacao" }
         "401": { $ref: "#/components/responses/NaoAutenticado" }
         "500": { $ref: "#/components/responses/Interno" }
-        "503": { $ref: "#/components/responses/Indisponivel" }
+        "503": { $ref: "#/components/responses/IndisponivelOuPesada" }
 
   /v1/mensagens/{guid}:
     get:
@@ -177,7 +177,39 @@ paths:
         "400": { $ref: "#/components/responses/Validacao" }
         "401": { $ref: "#/components/responses/NaoAutenticado" }
         "500": { $ref: "#/components/responses/Interno" }
-        "503": { $ref: "#/components/responses/Indisponivel" }
+        "503": { $ref: "#/components/responses/IndisponivelOuPesada" }
+
+  /v1/resumo:
+    get:
+      operationId: resumo
+      summary: Resumo para o painel
+      description: |
+        Totais e série de chegadas no período, mais a situação atual das falhas abertas.
+        Chave de sistema vê só o próprio sistema e ignora `sistema`. `status` e `limite`
+        não existem nesta rota (400, como qualquer parâmetro desconhecido).
+
+        Janela pedida acima de 1 h: o resumo trabalha em horas cheias UTC (`de`
+        arredondado para baixo, `ate` para cima) e a janela efetiva volta em `de` e `ate`
+        da resposta. Janela de até 1 h: `de` e `ate` exatos, sem arredondar.
+
+        `intervalo`: `minuto` se a janela **pedida** tem até 1 h; `hora` se tem mais de
+        1 h e até 48 h; senão `dia`. O balde de dia é o dia UTC. Os baldes das pontas
+        podem ser parciais.
+      parameters:
+        - $ref: "#/components/parameters/De"
+        - $ref: "#/components/parameters/Ate"
+        - $ref: "#/components/parameters/FiltroTipoOrigem"
+        - $ref: "#/components/parameters/FiltroSistema"
+      responses:
+        "200":
+          description: Resumo do período.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resumo" }
+        "400": { $ref: "#/components/responses/Validacao" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "500": { $ref: "#/components/responses/Interno" }
+        "503": { $ref: "#/components/responses/IndisponivelOuPesada" }
 
   /v1/batimento:
     post:
@@ -290,6 +322,12 @@ components:
     Indisponivel:
       description: "`indisponivel`: serviço temporariamente indisponível."
       content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
+    IndisponivelOuPesada:
+      description: |
+        `indisponivel`: serviço temporariamente indisponível. Ou `consulta_pesada`:
+        a consulta passou de 5 s e foi cancelada; reduza o período ou filtre um
+        sistema. Repetir a mesma chamada não ajuda.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } }
 
   schemas:
     Erro:
@@ -306,6 +344,7 @@ components:
             - muito_grande
             - tipo_nao_suportado
             - indisponivel
+            - consulta_pesada
             - interno
         mensagem: { type: string }
         campos:
@@ -481,6 +520,82 @@ components:
           description: Contagem por status; as chaves são "1" a "4".
         primeiro_registro: { type: string, format: date-time }
         ultimo_registro: { type: string, format: date-time }
+
+    Resumo:
+      type: object
+      required: [intervalo, de, ate, serie, total, total_anterior, por_sistema, por_classe, por_tipo, abertas]
+      properties:
+        intervalo:
+          type: string
+          enum: [minuto, hora, dia]
+        de: { type: string, format: date-time, description: Início efetivo da janela. }
+        ate: { type: string, format: date-time, description: Fim efetivo da janela. }
+        serie:
+          type: array
+          description: Completa; balde sem falha vem com `total` 0.
+          items:
+            type: object
+            required: [inicio, total]
+            properties:
+              inicio: { type: string, format: date-time, description: Começo do balde. }
+              total: { type: integer }
+        total: { type: integer, description: Soma da série (chegadas na janela efetiva). }
+        total_anterior:
+          type: integer
+          description: Chegadas na janela de mesma duração imediatamente antes da efetiva.
+        por_sistema:
+          type: array
+          description: Os 10 maiores por `total`.
+          items:
+            type: object
+            required: [sistema, total]
+            properties:
+              sistema: { type: string }
+              total: { type: integer }
+        por_classe:
+          type: array
+          description: Os 10 maiores por `total`. `erro_classe` ausente aparece como o texto `sem classe`.
+          items:
+            type: object
+            required: [erro_classe, total]
+            properties:
+              erro_classe: { type: string }
+              total: { type: integer }
+        por_tipo:
+          type: array
+          description: Todos os tipos com chegadas.
+          items:
+            type: object
+            required: [tipo_origem, total]
+            properties:
+              tipo_origem: { $ref: "#/components/schemas/TipoOrigem" }
+              total: { type: integer }
+        abertas:
+          type: object
+          description: |
+            Situação atual das falhas em status 1 e 2. Ignora `de` e `ate`; respeita
+            `sistema`, `tipo_origem` e o escopo da chave.
+          required: [calculado_em, total, sem_responsavel, por_idade]
+          properties:
+            calculado_em:
+              type: [string, "null"]
+              format: date-time
+              description: Hora em que a situação foi calculada (atraso de até cerca de 1 minuto). `null` até o primeiro cálculo.
+            total: { type: integer }
+            sem_responsavel: { type: integer, description: Abertas sem `responsavel`. }
+            por_idade:
+              type: array
+              description: Sempre as quatro faixas.
+              items:
+                type: object
+                required: [faixa, s1, s2]
+                properties:
+                  faixa:
+                    type: string
+                    enum: ["1h", "24h", "7d", mais]
+                    description: "`1h` até 1 h; `24h` de 1 a 24 h; `7d` de 1 a 7 dias; `mais` acima de 7 dias."
+                  s1: { type: integer, description: Contagem em status 1. }
+                  s2: { type: integer, description: Contagem em status 2. }
 
     Sistema:
       type: object
