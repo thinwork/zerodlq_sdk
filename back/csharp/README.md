@@ -55,6 +55,7 @@ Cada propriedade corresponde ao campo do contrato (`openapi.yaml`) em `snake_cas
 | `ConsultarTodasAsync(filtros)` | Percorre todas as páginas. |
 | `DetalheAsync(guid)` | Payload, headers, stack trace e histórico. |
 | `AgrupadasAsync(filtros)` | Causas que mais se repetem. |
+| `ResumoAsync(filtros)` | Totais, série e falhas abertas, para um painel. |
 | `BatimentoAsync()` | Avisa que o processo está vivo. |
 | `SistemasAsync()` | Último contato de cada sistema. |
 
@@ -72,6 +73,18 @@ await foreach (var falha in zerodlq.ConsultarTodasAsync(filtros))
 ```
 
 `De` e `Ate` são obrigatórios, com janela de até 31 dias.
+
+## Resumo para o painel
+
+```csharp
+var resumo = await zerodlq.ResumoAsync(new FiltrosResumo { De = de, Ate = ate });   // Sistema e TipoOrigem são opcionais
+Console.WriteLine($"{resumo.Intervalo} {resumo.Total} (antes: {resumo.TotalAnterior})");
+Console.WriteLine($"{resumo.Abertas.Total} abertas, calculado em {resumo.Abertas.CalculadoEm}");
+```
+
+`De` e `Ate` são obrigatórios. `FiltrosResumo` não tem `Status` nem `Limite`: a rota não os aceita (400). `Intervalo` é `minuto`, `hora` ou `dia`, conforme a janela pedida, e `De`/`Ate` da resposta trazem a janela efetiva. `Abertas` ignora `De` e `Ate`, e `Abertas.CalculadoEm` é `null` até o primeiro cálculo.
+
+Se a consulta for pesada demais, a API responde 503 com `Erro` igual a `consulta_pesada` (`ZeroDLQException`): reduza o período ou filtre um sistema. O SDK não repete a chamada, e repetir a mesma não ajuda.
 
 ## Erros
 

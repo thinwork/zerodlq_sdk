@@ -109,6 +109,17 @@ public sealed class ZeroDLQClient : IDisposable
     public async Task<IReadOnlyList<Grupo>> AgrupadasAsync(FiltrosComuns filtros, CancellationToken cancellationToken = default) =>
         (await EnviarAsync<Grupos>(HttpMethod.Get, "/v1/falhas-agrupadas?" + Query(filtros), null, cancellationToken).ConfigureAwait(false)).Lista;
 
+    /// <summary>
+    /// Totais e série de chegadas no período, mais a situação atual das falhas abertas. Um 503
+    /// <c>consulta_pesada</c> (<see cref="ZeroDLQException"/>) pede período menor ou filtro de sistema; repetir não ajuda.
+    /// </summary>
+    public Task<Resumo> ResumoAsync(FiltrosResumo filtros, CancellationToken cancellationToken = default) =>
+        EnviarAsync<Resumo>(HttpMethod.Get, "/v1/resumo?" + MontarQuery(
+            ("de", filtros.De.ToString("O", CultureInfo.InvariantCulture)),
+            ("ate", filtros.Ate.ToString("O", CultureInfo.InvariantCulture)),
+            ("tipo_origem", filtros.TipoOrigem?.ToString().ToLowerInvariant()),
+            ("sistema", filtros.Sistema)), null, cancellationToken);
+
     /// <summary>Avisa que o processo está vivo.</summary>
     public async Task BatimentoAsync(CancellationToken cancellationToken = default)
     {
@@ -190,10 +201,13 @@ public sealed class ZeroDLQClient : IDisposable
             ("sistema", filtros.Sistema),
             ("limite", filtros.Limite?.ToString(CultureInfo.InvariantCulture)),
         ];
-        return string.Join('&', comuns.Concat(outros)
+        return MontarQuery(comuns.Concat(outros).ToArray());
+    }
+
+    private static string MontarQuery(params (string Nome, string? Valor)[] parametros) =>
+        string.Join('&', parametros
             .Where(p => !string.IsNullOrEmpty(p.Valor))
             .Select(p => p.Nome + "=" + Uri.EscapeDataString(p.Valor!)));
-    }
 
     private sealed record CorpoErro(string? Erro, string? Mensagem, CampoInvalido[]? Campos);
 
