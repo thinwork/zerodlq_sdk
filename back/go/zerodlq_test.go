@@ -384,3 +384,88 @@ func TestDatasVaoComMicrossegundos(t *testing.T) {
 		t.Errorf("query: %v", q)
 	}
 }
+
+const corpoResumo = `{"intervalo":"%s","de":"2000-01-01T00:00:00Z","ate":"2000-01-02T00:00:00Z",
+"serie":[{"inicio":"2000-01-01T00:00:00Z","total":3},{"inicio":"2000-01-01T01:00:00Z","total":0}],
+"total":3,"total_anterior":1,
+"por_sistema":[{"sistema":"sistema-exemplo","total":3}],
+"por_classe":[{"erro_classe":"sem classe","total":3}],
+"por_tipo":[{"tipo_origem":"kafka","total":3}],
+"abertas":{"calculado_em":%s,"total":2,"sem_responsavel":1,
+"por_idade":[{"faixa":"1h","s1":1,"s2":0},{"faixa":"24h","s1":0,"s2":1},{"faixa":"7d","s1":0,"s2":0},{"faixa":"mais","s1":0,"s2":0}]}}`
+
+func TestResumo(t *testing.T) {
+	c, chamadas := cliente(t,
+		resposta{200, fmt.Sprintf(corpoResumo, "hora", "null")},
+		resposta{200, fmt.Sprintf(corpoResumo, "minuto", `"2000-01-01T00:00:30Z"`)},
+		resposta{200, fmt.Sprintf(corpoResumo, "dia", "null")})
+	f := FiltrosResumo{De: periodo.De, Ate: periodo.Ate}
+	r, err := c.Resumo(t.Context(), f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Intervalo != IntervaloHora || !r.De.Equal(periodo.De) || !r.Ate.Equal(periodo.Ate) ||
+		len(r.Serie) != 2 || r.Serie[1].Total != 0 || r.Total != 3 || r.TotalAnterior != 1 ||
+		r.PorSistema[0] != (TotalSistema{"sistema-exemplo", 3}) ||
+		r.PorClasse[0] != (TotalClasse{"sem classe", 3}) ||
+		r.PorTipo[0] != (TotalTipoOrigem{TipoKafka, 3}) {
+		t.Errorf("resumo: %+v", r)
+	}
+	if a := r.Abertas; a.CalculadoEm != nil || a.Total != 2 || a.SemResponsavel != 1 ||
+		len(a.PorIdade) != 4 || a.PorIdade[1] != (FaixaIdade{"24h", 0, 1}) {
+		t.Errorf("abertas: %+v", a)
+	}
+	ch := (*chamadas)[0]
+	if ch.Method != "GET" || ch.URL.Path != "/v1/resumo" || ch.Header.Get("Authorization") != "Bearer "+chave {
+		t.Errorf("%s %s %v", ch.Method, ch.URL.Path, ch.Header)
+	}
+	if q := ch.URL.Query(); len(q) != 2 || q.Get("de") != "2000-01-01T00:00:00Z" || q.Get("ate") != "2000-01-02T00:00:00Z" {
+		t.Errorf("query: %v", q)
+	}
+
+	r, err = c.Resumo(t.Context(), f)
+	if err != nil || r.Intervalo != IntervaloMinuto || r.Abertas.CalculadoEm == nil ||
+		!r.Abertas.CalculadoEm.Equal(time.Date(2000, 1, 1, 0, 0, 30, 0, time.UTC)) {
+		t.Errorf("calculado_em: %+v %v", r.Abertas, err)
+	}
+	if r, err = c.Resumo(t.Context(), f); err != nil || r.Intervalo != IntervaloDia {
+		t.Errorf("dia: %+v %v", r, err)
+	}
+}
+
+func TestResumoFiltrosESemStatusNemLimite(t *testing.T) {
+	c, chamadas := cliente(t, resposta{200, fmt.Sprintf(corpoResumo, "hora", "null")})
+	d := time.Date(2000, 1, 1, 0, 0, 0, 123456789, time.UTC)
+	_, err := c.Resumo(t.Context(), FiltrosResumo{De: d, Ate: d.Add(time.Hour), TipoOrigem: TipoKafka, Sistema: "sistema-exemplo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := (*chamadas)[0].URL.Query()
+	esperado := map[string][]string{
+		"de":          {"2000-01-01T00:00:00.123456Z"},
+		"ate":         {"2000-01-01T01:00:00.123456Z"},
+		"tipo_origem": {"kafka"},
+		"sistema":     {"sistema-exemplo"},
+	}
+	if !reflect.DeepEqual(map[string][]string(q), esperado) {
+		t.Errorf("query: %v", q)
+	}
+}
+
+func TestResumoErros(t *testing.T) {
+	c, chamadas := cliente(t,
+		resposta{503, `{"erro":"consulta_pesada","mensagem":"A consulta passou do tempo."}`},
+		resposta{400, `{"erro":"validacao","mensagem":"Campos inválidos.","campos":[{"campo":"de","problema":"obrigatório"}]}`})
+	var e *ErroAPI
+	_, err := c.Resumo(t.Context(), FiltrosResumo{De: periodo.De, Ate: periodo.Ate})
+	if !errors.As(err, &e) || e.Status != 503 || e.Erro != ErroConsultaPesada || e.Mensagem == "" {
+		t.Errorf("503: %#v", err)
+	}
+	_, err = c.Resumo(t.Context(), FiltrosResumo{})
+	if !errors.As(err, &e) || e.Status != 400 || e.Erro != ErroValidacao || e.Campos[0].Campo != "de" {
+		t.Errorf("400: %#v", err)
+	}
+	if n := len(*chamadas); n != 2 { // sem repetição automática
+		t.Errorf("%d chamadas", n)
+	}
+}
