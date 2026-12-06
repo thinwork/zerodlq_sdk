@@ -19,7 +19,7 @@ A crate ainda não está no crates.io. Use pelo repositório:
 
 ```toml
 [dependencies]
-zerodlq = { git = "https://github.com/thinwrok/zerodlq_sdk" }
+zerodlq = { git = "https://github.com/thinwork/zerodlq_sdk" }
 ```
 
 ## Começando

@@ -10,7 +10,7 @@
 **Nenhum pacote está publicado em registro.** Salvo em Go e Rust, que buscam direto do GitHub, comece clonando o repositório. Um pacote em registro com nome igual a um destes **não é deste projeto**: não instale pelo nome.
 
 ```sh
-git clone https://github.com/thinwrok/zerodlq_sdk.git
+git clone https://github.com/thinwork/zerodlq_sdk.git
 cd zerodlq_sdk
 ```
 
@@ -79,7 +79,7 @@ dotnet add reference caminho/para/zerodlq_sdk/back/csharp/src/ZeroDLQ/ZeroDLQ.cs
 Go 1.24 ou superior. Não há versão com tag; use a `main`:
 
 ```sh
-go get github.com/thinwrok/zerodlq_sdk/back/go@main
+go get github.com/thinwork/zerodlq_sdk/back/go@main
 ```
 
 [README](../back/go/README.md) · [exemplo de uso](uso.md#go)
@@ -132,7 +132,7 @@ Testado com Rust 1.100.1. No Windows são necessárias as Build Tools do Visual 
 
 ```toml
 [dependencies]
-zerodlq = { git = "https://github.com/thinwrok/zerodlq_sdk" }
+zerodlq = { git = "https://github.com/thinwork/zerodlq_sdk" }
 ```
 
 [README](../back/rust/README.md) · [exemplo de uso](uso.md#rust)

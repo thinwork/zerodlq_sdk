@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml"><img alt="CI na main" src="https://github.com/thinwrok/zerodlq_sdk/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/thinwork/zerodlq_sdk/actions/workflows/ci.yml"><img alt="CI na main" src="https://github.com/thinwork/zerodlq_sdk/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="openapi.yaml"><img alt="API v1" src="https://img.shields.io/badge/API-v1-blue"></a>
   <a href="LICENSE"><img alt="Licença Apache-2.0" src="https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue"></a>
 </p>
@@ -121,7 +121,7 @@ stateDiagram-v2
 TypeScript e Node.js 22.18 ou superior. Gere o pacote a partir do repositório:
 
 ```sh
-git clone https://github.com/thinwrok/zerodlq_sdk.git
+git clone https://github.com/thinwork/zerodlq_sdk.git
 cd zerodlq_sdk/back/typescript
 npm install
 npm run build

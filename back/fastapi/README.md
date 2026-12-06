@@ -9,7 +9,7 @@ Middleware ASGI que registra no ZeroDLQ a exceção não tratada de uma requisi�
 Nem `zerodlq` nem `zerodlq-fastapi` estão publicados no PyPI. Instale a partir deste repositório (precisa do `git`):
 
 ```sh
-pip install "zerodlq-fastapi @ git+https://github.com/thinwrok/zerodlq_sdk#subdirectory=back/fastapi"
+pip install "zerodlq-fastapi @ git+https://github.com/thinwork/zerodlq_sdk#subdirectory=back/fastapi"
 ```
 
 Ou, de um clone: `pip install ./back/fastapi`.

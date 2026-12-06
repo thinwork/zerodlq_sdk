@@ -102,7 +102,7 @@ catch (ZeroDLQException erro)
 
 Rede e timeout não viram `ZeroDLQException`: saem como `HttpRequestException` e `TaskCanceledException`.
 
-Códigos e significados em [docs/erros.md](https://github.com/thinwrok/zerodlq_sdk/blob/main/docs/erros.md).
+Códigos e significados em [docs/erros.md](https://github.com/thinwork/zerodlq_sdk/blob/main/docs/erros.md).
 
 ## O que o SDK acrescenta à chamada HTTP
 
@@ -126,7 +126,7 @@ Se o seu produto usa JWT, é o JWT do usuário do seu aplicativo: o front chama 
 
 ## Exemplos
 
-Em [exemplos/](https://github.com/thinwrok/zerodlq_sdk/tree/main/back/csharp/exemplos), com dados fictícios.
+Em [exemplos/](https://github.com/thinwork/zerodlq_sdk/tree/main/back/csharp/exemplos), com dados fictícios.
 
 ```sh
 cd back/csharp/exemplos

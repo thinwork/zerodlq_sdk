@@ -10,7 +10,7 @@
 
   <name>ZeroDLQ starter para Spring Boot</name>
   <description>Auto-configuração do SDK Java do ZeroDLQ para Spring Boot.</description>
-  <url>https://github.com/thinwrok/zerodlq_sdk</url>
+  <url>https://github.com/thinwork/zerodlq_sdk</url>
 
   <licenses>
     <license>

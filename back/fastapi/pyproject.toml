@@ -14,7 +14,7 @@ requires-python = ">=3.11"
 # Fixada num commit: atualize-o quando back/python mudar. Quando o pacote for publicado, troque por
 # "zerodlq>=0.1,<0.2".
 dependencies = [
-    "zerodlq @ git+https://github.com/thinwrok/zerodlq_sdk@e129afe994b64e102c679e6d4118300e097b1d9b#subdirectory=back/python",
+    "zerodlq @ git+https://github.com/thinwork/zerodlq_sdk@e129afe994b64e102c679e6d4118300e097b1d9b#subdirectory=back/python",
     "fastapi>=0.115",
 ]
 # Impede publicar no PyPI por engano.

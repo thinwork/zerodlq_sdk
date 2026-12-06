@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 description = "Cliente da API v1 do ZeroDLQ: registro e acompanhamento de falhas de integração (dead letter queue)."
-repository = "https://github.com/thinwrok/zerodlq_sdk"
+repository = "https://github.com/thinwork/zerodlq_sdk"
 readme = "README.md"
 
 [dependencies]

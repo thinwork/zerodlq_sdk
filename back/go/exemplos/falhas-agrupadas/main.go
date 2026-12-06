@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/thinwrok/zerodlq_sdk/back/go/exemplos/internal/exemplo"
+	"github.com/thinwork/zerodlq_sdk/back/go/exemplos/internal/exemplo"
 )
 
 func main() {

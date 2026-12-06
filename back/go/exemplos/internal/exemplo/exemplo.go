@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	zerodlq "github.com/thinwrok/zerodlq_sdk/back/go"
+	zerodlq "github.com/thinwork/zerodlq_sdk/back/go"
 )
 
 // Cliente cria o cliente com as variáveis de ambiente.

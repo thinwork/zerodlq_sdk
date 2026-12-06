@@ -18,8 +18,8 @@
     <PackageTags>zerodlq;dlq;dead-letter-queue</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/thinwrok/zerodlq_sdk</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/thinwrok/zerodlq_sdk</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/thinwork/zerodlq_sdk</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/thinwork/zerodlq_sdk</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 

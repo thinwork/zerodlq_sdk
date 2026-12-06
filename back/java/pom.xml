@@ -10,7 +10,7 @@
 
   <name>ZeroDLQ SDK para Java</name>
   <description>SDK de servidor da API v1 do ZeroDLQ.</description>
-  <url>https://github.com/thinwrok/zerodlq_sdk</url>
+  <url>https://github.com/thinwork/zerodlq_sdk</url>
 
   <licenses>
     <license>

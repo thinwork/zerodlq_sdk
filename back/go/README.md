@@ -9,7 +9,7 @@ SDK de **servidor** da API v1 do ZeroDLQ. Só a biblioteca padrão; Go 1.24 ou s
 Ainda não há versão publicada com tag. Para usar o que está na `main`:
 
 ```sh
-go get github.com/thinwrok/zerodlq_sdk/back/go@main
+go get github.com/thinwork/zerodlq_sdk/back/go@main
 ```
 
 O pacote se chama `zerodlq`.
@@ -17,7 +17,7 @@ O pacote se chama `zerodlq`.
 ## Começando
 
 ```go
-import zerodlq "github.com/thinwrok/zerodlq_sdk/back/go"
+import zerodlq "github.com/thinwork/zerodlq_sdk/back/go"
 
 cliente, err := zerodlq.Novo(zerodlq.Opcoes{
 	URL:   os.Getenv("ZERODLQ_URL"),   // https://zerodlq.exemplo.invalid

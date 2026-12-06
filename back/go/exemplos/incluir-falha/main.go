@@ -7,8 +7,8 @@ import (
 	"log"
 	"time"
 
-	zerodlq "github.com/thinwrok/zerodlq_sdk/back/go"
-	"github.com/thinwrok/zerodlq_sdk/back/go/exemplos/internal/exemplo"
+	zerodlq "github.com/thinwork/zerodlq_sdk/back/go"
+	"github.com/thinwork/zerodlq_sdk/back/go/exemplos/internal/exemplo"
 )
 
 func main() {

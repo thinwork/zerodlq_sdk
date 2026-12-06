@@ -66,7 +66,7 @@ var incluida = await zerodlq.IncluirFalhaAsync(new NovaFalha
 ### Go
 
 ```go
-import zerodlq "github.com/thinwrok/zerodlq_sdk/back/go"
+import zerodlq "github.com/thinwork/zerodlq_sdk/back/go"
 
 cliente, err := zerodlq.Novo(zerodlq.Opcoes{
 	URL:   os.Getenv("ZERODLQ_URL"),
