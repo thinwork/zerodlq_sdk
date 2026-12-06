@@ -43,6 +43,7 @@ Entradas e respostas são `dict` com os nomes de campo do contrato (`openapi.yam
 | `consultar_todas(filtros)` | Percorre todas as páginas. |
 | `detalhe(guid)` | Payload, headers, stack trace e histórico. |
 | `agrupadas(filtros)` | Causas que mais se repetem. |
+| `resumo(filtros)` | Totais, série e falhas abertas, para um painel. |
 | `batimento()` | Avisa que o processo está vivo. |
 | `sistemas()` | Último contato de cada sistema. |
 
@@ -56,6 +57,17 @@ for falha in zerodlq.consultar_todas({"de": de, "ate": ate, "status": [Status.AB
 ```
 
 `de` e `ate` são obrigatórios, com janela de até 31 dias.
+
+## Resumo
+
+```python
+resumo = zerodlq.resumo({"de": de, "ate": ate, "sistema": "sistema-exemplo"})
+print(resumo["total"], resumo["total_anterior"], resumo["abertas"]["total"])
+```
+
+`de` e `ate` são obrigatórios; `sistema` e `tipo_origem` são opcionais. A rota não aceita `status` nem `limite`, e o SDK não os envia. A resposta traz `intervalo` (`minuto`, `hora` ou `dia`), `serie`, `total`, `total_anterior`, `por_sistema`, `por_classe`, `por_tipo` e `abertas`; `abertas["calculado_em"]` é `None` até o primeiro cálculo. Com janela acima de 1 h, `de` e `ate` da resposta são a janela efetiva, em horas cheias UTC.
+
+Se a consulta passar do tempo permitido, a API responde 503 `consulta_pesada`, que sai como `ZeroDLQError` com `erro == "consulta_pesada"`. Repetir a mesma chamada não ajuda: reduza o período ou filtre um sistema. O SDK não repete.
 
 ## Erros
 

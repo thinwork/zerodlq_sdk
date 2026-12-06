@@ -17,10 +17,12 @@ from .tipos import (
     FalhaIncluida,
     FiltrosComuns,
     FiltrosConsulta,
+    FiltrosResumo,
     Grupo,
     MudancaStatus,
     NovaFalha,
     Pagina,
+    Resumo,
     Sistema,
     StatusAlterado,
 )
@@ -94,6 +96,13 @@ class ZeroDLQ:
 
     def agrupadas(self, filtros: FiltrosComuns) -> list[Grupo]:
         return self._requisitar("GET", "/v1/falhas-agrupadas" + _query(filtros))["grupos"]
+
+    def resumo(self, filtros: FiltrosResumo) -> Resumo:
+        """Totais, série e situação das falhas abertas. Só `de`, `ate`, `sistema` e `tipo_origem` vão
+        na consulta: `status` e `limite` não existem nesta rota. Não é repetida: a API pode responder
+        `consulta_pesada` (503); reduza o período ou filtre um sistema."""
+        permitidos = {nome: filtros.get(nome) for nome in ("de", "ate", "sistema", "tipo_origem")}
+        return self._requisitar("GET", "/v1/resumo" + _query(permitidos))
 
     def batimento(self) -> None:
         self._requisitar("POST", "/v1/batimento")
