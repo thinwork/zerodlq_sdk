@@ -48,8 +48,23 @@ Os campos têm os nomes do contrato (`openapi.yaml`), na grafia do Go: `erro_men
 | `ConsultarTodas(ctx, filtros)` | Percorre todas as páginas. |
 | `Detalhe(ctx, guid)` | Payload, headers, stack trace e histórico. |
 | `Agrupadas(ctx, filtros)` | Causas que mais se repetem. |
+| `Resumo(ctx, filtros)` | Totais, série do período e situação das falhas abertas (painel). |
 | `Batimento(ctx)` | Avisa que o processo está vivo. |
 | `Sistemas(ctx)` | Último contato de cada sistema. |
+
+## Resumo
+
+`Resumo(ctx, zerodlq.FiltrosResumo{De, Ate, TipoOrigem, Sistema})`: `De` e `Ate` são obrigatórios; esta rota não tem `Status` nem `Limite`. `Intervalo` (`minuto`, `hora` ou `dia`) vem da janela pedida, e `De`/`Ate` da resposta são a janela efetiva, que pode ser maior que a pedida. `Abertas` mostra a situação atual e ignora o período; `Abertas.CalculadoEm` é `nil` até o primeiro cálculo.
+
+Período grande pode voltar 503 com `ErroConsultaPesada`: reduza a janela ou filtre um sistema. O SDK não repete a chamada, e repetir a mesma não ajuda.
+
+```go
+r, err := cliente.Resumo(ctx, zerodlq.FiltrosResumo{De: de, Ate: ate, Sistema: "sistema-exemplo"})
+var e *zerodlq.ErroAPI
+if errors.As(err, &e) && e.Erro == zerodlq.ErroConsultaPesada {
+	// reduza a janela
+}
+```
 
 ## Campos
 
@@ -125,7 +140,7 @@ $env:ZERODLQ_CHAVE = "zdlq_xxxxxxxx..."
 go run ./exemplos/incluir-falha
 ```
 
-Os outros: `alterar-status <guid>`, `consultar-e-detalhar`, `falhas-agrupadas`, `capturar-no-job`, `batimento`, `sistemas`.
+Os outros: `alterar-status <guid>`, `consultar-e-detalhar`, `falhas-agrupadas`, `resumo`, `capturar-no-job`, `batimento`, `sistemas`.
 
 ## Desenvolvimento
 

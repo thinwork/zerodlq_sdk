@@ -175,6 +175,78 @@ type Grupo struct {
 	UltimoRegistro      time.Time        `json:"ultimo_registro"`
 }
 
+// Intervalo é a largura dos baldes da série do Resumo.
+type Intervalo string
+
+// Valores de Intervalo.
+const (
+	IntervaloMinuto Intervalo = "minuto"
+	IntervaloHora   Intervalo = "hora"
+	IntervaloDia    Intervalo = "dia"
+)
+
+// FiltrosResumo são os filtros de Resumo. De e Ate são obrigatórios; Status e Limite não
+// existem nesta rota. Campos opcionais com valor zero não são enviados.
+type FiltrosResumo struct {
+	De         time.Time // início do período
+	Ate        time.Time // fim do período
+	TipoOrigem TipoOrigem
+	Sistema    string // só vale para a chave do painel
+}
+
+// Resumo é a resposta de Resumo. De e Ate são a janela efetiva, que pode diferir da pedida.
+type Resumo struct {
+	Intervalo     Intervalo         `json:"intervalo"`
+	De            time.Time         `json:"de"`
+	Ate           time.Time         `json:"ate"`
+	Serie         []BaldeResumo     `json:"serie"`
+	Total         int64             `json:"total"`
+	TotalAnterior int64             `json:"total_anterior"`
+	PorSistema    []TotalSistema    `json:"por_sistema"`
+	PorClasse     []TotalClasse     `json:"por_classe"`
+	PorTipo       []TotalTipoOrigem `json:"por_tipo"`
+	Abertas       Abertas           `json:"abertas"`
+}
+
+// BaldeResumo é um ponto da série.
+type BaldeResumo struct {
+	Inicio time.Time `json:"inicio"`
+	Total  int64     `json:"total"`
+}
+
+// TotalSistema é o total de um sistema.
+type TotalSistema struct {
+	Sistema string `json:"sistema"`
+	Total   int64  `json:"total"`
+}
+
+// TotalClasse é o total de uma classe de erro; a ausência de classe vem como "sem classe".
+type TotalClasse struct {
+	ErroClasse string `json:"erro_classe"`
+	Total      int64  `json:"total"`
+}
+
+// TotalTipoOrigem é o total de um tipo de origem.
+type TotalTipoOrigem struct {
+	TipoOrigem TipoOrigem `json:"tipo_origem"`
+	Total      int64      `json:"total"`
+}
+
+// Abertas é a situação atual das falhas em status 1 e 2; ignora De e Ate.
+type Abertas struct {
+	CalculadoEm    *time.Time   `json:"calculado_em"` // nil até o primeiro cálculo
+	Total          int64        `json:"total"`
+	SemResponsavel int64        `json:"sem_responsavel"`
+	PorIdade       []FaixaIdade `json:"por_idade"`
+}
+
+// FaixaIdade conta as abertas por status em uma faixa de idade: "1h", "24h", "7d" ou "mais".
+type FaixaIdade struct {
+	Faixa string `json:"faixa"`
+	S1    int64  `json:"s1"`
+	S2    int64  `json:"s2"`
+}
+
 // Sistema é um sistema com chave ativa.
 type Sistema struct {
 	Sistema         string     `json:"sistema"`
@@ -193,6 +265,7 @@ const (
 	ErroMuitoGrande       CodigoErro = "muito_grande"
 	ErroTipoNaoSuportado  CodigoErro = "tipo_nao_suportado"
 	ErroIndisponivel      CodigoErro = "indisponivel"
+	ErroConsultaPesada    CodigoErro = "consulta_pesada" // 503: período grande demais; reduza ou filtre um sistema
 	ErroInterno           CodigoErro = "interno"
 )
 
@@ -360,6 +433,15 @@ func (c *Cliente) Agrupadas(ctx context.Context, f FiltrosComuns) ([]Grupo, erro
 	}
 	err := c.requisitar(ctx, http.MethodGet, "/v1/falhas-agrupadas?"+f.valores().Encode(), nil, &r)
 	return r.Grupos, err
+}
+
+// Resumo devolve totais e série de chegadas no período e a situação atual das abertas.
+// Período grande pode dar ErroConsultaPesada (503); repetir a mesma chamada não ajuda.
+func (c *Cliente) Resumo(ctx context.Context, f FiltrosResumo) (Resumo, error) {
+	q := FiltrosComuns{De: f.De, Ate: f.Ate, TipoOrigem: f.TipoOrigem, Sistema: f.Sistema}.valores()
+	var r Resumo
+	err := c.requisitar(ctx, http.MethodGet, "/v1/resumo?"+q.Encode(), nil, &r)
+	return r, err
 }
 
 // Batimento avisa que o processo está vivo.
