@@ -117,6 +117,27 @@ final class ZeroDLQ
         return $this->requisitar('GET', '/v1/falhas-agrupadas' . self::query($filtros), lista: 'grupos');
     }
 
+    /**
+     * Totais, série de chegadas e situação das falhas abertas. Só de, ate, sistema e tipo_origem
+     * vão na consulta: status e limite não existem nesta rota. Não é repetida: a API pode responder
+     * consulta_pesada (503); reduza o período ou filtre um sistema.
+     *
+     * @param array{de: string, ate: string, sistema?: string, tipo_origem?: string} $filtros
+     * @return array{
+     *     intervalo: string, de: string, ate: string, serie: list<array{inicio: string, total: int}>,
+     *     total: int, total_anterior: int,
+     *     por_sistema: list<array{sistema: string, total: int}>,
+     *     por_classe: list<array{erro_classe: string, total: int}>,
+     *     por_tipo: list<array{tipo_origem: string, total: int}>,
+     *     abertas: array{calculado_em: ?string, total: int, sem_responsavel: int, por_idade: list<array{faixa: string, s1: int, s2: int}>}
+     * }
+     */
+    public function resumo(array $filtros): array
+    {
+        $permitidos = array_intersect_key($filtros, array_flip(['de', 'ate', 'sistema', 'tipo_origem']));
+        return $this->requisitar('GET', '/v1/resumo' . self::query($permitidos));
+    }
+
     public function batimento(): void
     {
         $this->requisitar('POST', '/v1/batimento');

@@ -10,7 +10,8 @@ final class ZeroDLQException extends \RuntimeException
     /**
      * @param int $status Status HTTP.
      * @param string $erro Código do erro: validacao, nao_autenticado, nao_encontrada,
-     *                     transicao_invalida, muito_grande, tipo_nao_suportado, indisponivel, interno.
+     *                     transicao_invalida, muito_grande, tipo_nao_suportado, indisponivel, consulta_pesada,
+     *                     interno.
      * @param list<array{campo: string, problema: string}> $campos
      */
     public function __construct(

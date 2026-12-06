@@ -52,6 +52,7 @@ Entradas e respostas são arrays associativos com os nomes do contrato (`openapi
 | `consultarTodas($filtros)` | Percorre todas as páginas. |
 | `detalhe($guid)` | Payload, headers, stack trace e histórico. |
 | `agrupadas($filtros)` | Causas que mais se repetem. |
+| `resumo($filtros)` | Totais, série e falhas abertas, para um painel. |
 | `batimento()` | Avisa que o processo está vivo. |
 | `sistemas()` | Último contato de cada sistema. |
 
@@ -66,6 +67,17 @@ foreach ($zerodlq->consultarTodas(['de' => $de, 'ate' => $ate, 'status' => [1]])
 ```
 
 `de` e `ate` são obrigatórios, em ISO 8601 com fuso (`DATE_ATOM`), com janela de até 31 dias.
+
+## Resumo
+
+```php
+$resumo = $zerodlq->resumo(['de' => $de, 'ate' => $ate, 'sistema' => 'sistema-exemplo']);
+echo $resumo['total'], ' ', $resumo['total_anterior'], ' ', $resumo['abertas']['total'], PHP_EOL;
+```
+
+`de` e `ate` são obrigatórios; `sistema` e `tipo_origem` são opcionais. A rota não aceita `status` nem `limite`, e o SDK não os envia. A resposta traz `intervalo` (`minuto`, `hora` ou `dia`), `serie`, `total`, `total_anterior`, `por_sistema`, `por_classe`, `por_tipo` e `abertas`; `abertas['calculado_em']` é `null` até o primeiro cálculo. Com janela acima de 1 h, `de` e `ate` da resposta são a janela efetiva, em horas cheias UTC.
+
+Se a consulta passar do tempo permitido, a API responde 503 `consulta_pesada`, que sai como `ZeroDLQException` com `erro === 'consulta_pesada'`. Repetir a mesma chamada não ajuda: reduza o período ou filtre um sistema. O SDK não repete.
 
 ## Erros
 
