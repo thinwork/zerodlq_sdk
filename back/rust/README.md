@@ -44,8 +44,19 @@ Os nomes dos campos são os mesmos do contrato (`openapi.yaml`). Datas são text
 | `consultar_todas(filtros)` | Iterador por todas as páginas. |
 | `detalhe(guid)` | Payload, headers, stack trace e histórico. |
 | `agrupadas(&filtros)` | Causas que mais se repetem. |
+| `resumo(&filtros)` | Totais, série do período e situação das falhas abertas (painel). |
 | `batimento()` | Avisa que o processo está vivo. |
 | `sistemas()` | Último contato de cada sistema. |
+
+`resumo(&FiltrosResumo { de, ate, tipo_origem, sistema })`: `de` e `ate` são obrigatórios; esta rota não tem `status` nem `limite`. `intervalo` (`Minuto`, `Hora` ou `Dia`) vem da janela pedida, e `de`/`ate` da resposta são a janela efetiva, que pode ser maior que a pedida. `abertas` mostra a situação atual e ignora o período; `abertas.calculado_em` é `None` até o primeiro cálculo. Período grande pode voltar 503 com `CodigoErro::ConsultaPesada` (`"consulta_pesada"` na DLL): reduza a janela ou filtre um sistema; repetir a mesma chamada não ajuda. Na DLL, `zerodlq_resumo(cliente, filtros_json, &saida)`.
+
+```rust
+match api.resumo(&FiltrosResumo { de, ate, ..Default::default() }) {
+    Ok(r) => println!("{} falhas, abertas: {}", r.total, r.abertas.total),
+    Err(Erro::Api(e)) if e.erro == CodigoErro::ConsultaPesada => eprintln!("reduza a janela"),
+    Err(e) => eprintln!("{e}"),
+}
+```
 
 O cliente é síncrono. Dentro de um runtime assíncrono, chame-o numa thread própria para bloqueio (por exemplo `spawn_blocking`).
 
@@ -75,6 +86,8 @@ $env:ZERODLQ_URL = "https://zerodlq.exemplo.invalid"
 $env:ZERODLQ_CHAVE = "zdlq_xxxxxxxx..."
 cargo run --example incluir_falha
 ```
+
+Outros: `consultar_e_alterar`, `acompanhar`, `resumo`, `capturar_no_job`.
 
 ## `zerodlq.dll`
 

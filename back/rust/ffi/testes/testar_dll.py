@@ -17,6 +17,13 @@ GUID = "00000000-0000-0000-0000-000000000000"
 DATA = "2000-01-01T00:00:00Z"
 FALHA = {"tipo_origem": "job", "origem": "job-exemplo", "id_origem": "execucao-000",
          "mensagem": "linha 1: ação", "erro_mensagem": "exemplo"}
+RESUMO = {"intervalo": "hora", "de": DATA, "ate": "2000-01-02T00:00:00Z",
+          "serie": [{"inicio": DATA, "total": 3}], "total": 3, "total_anterior": 1,
+          "por_sistema": [{"sistema": "sistema-exemplo", "total": 3}],
+          "por_classe": [{"erro_classe": "sem classe", "total": 3}],
+          "por_tipo": [{"tipo_origem": "kafka", "total": 3}],
+          "abertas": {"calculado_em": None, "total": 2, "sem_responsavel": 1,
+                      "por_idade": [{"faixa": f, "s1": 0, "s2": 0} for f in ("1h", "24h", "7d", "mais")]}}
 ITEM = {"guid": GUID, "registrado_em": DATA, "sistema": "sistema-exemplo", "tipo_origem": "job",
         "origem": "job-exemplo", "grupo": None, "particao": None, "offset_origem": None,
         "id_origem": "execucao-000", "erro_classe": None, "erro_mensagem": "exemplo",
@@ -43,6 +50,8 @@ class Falso(BaseHTTPRequestHandler):
                 (200, {"itens": [ITEM], "proximo_cursor": None if "cursor=" in query else "c2"}),
             ("GET", f"/v1/mensagens/{GUID}"): (200, DETALHE),
             ("GET", "/v1/falhas-agrupadas"): (200, {"grupos": []}),
+            ("GET", "/v1/resumo"): (503, {"erro": "consulta_pesada", "mensagem": "Consulta pesada."})
+                if "sistema=pesado" in query else (200, RESUMO),
             ("POST", "/v1/batimento"): (204, None),
             ("GET", "/v1/sistemas"): (200, {"sistemas": []}),
         }[(self.command, caminho)]
@@ -66,6 +75,7 @@ def carregar(caminho):
         "consultar_todas": [cliente, texto, saida],
         "detalhe": [cliente, texto, saida],
         "agrupadas": [cliente, texto, saida],
+        "resumo": [cliente, texto, saida],
         "batimento": [cliente, saida],
         "sistemas": [cliente, saida],
     }
@@ -132,6 +142,11 @@ def main():
     codigo, r = chamar("detalhe", cliente, GUID)
     conferir(codigo == OK and r["guid"] == GUID and r["historico"] == [], r)
     conferir(chamar("agrupadas", cliente, periodo) == (OK, {"grupos": []}))
+    codigo, r = chamar("resumo", cliente, periodo | {"tipo_origem": "kafka"})
+    conferir(codigo == OK and r == RESUMO and r["abertas"]["calculado_em"] is None, r)
+    conferir("tipo_origem=kafka" in pedidos[-1][1] and "status" not in pedidos[-1][1], pedidos[-1])
+    codigo, r = chamar("resumo", cliente, periodo | {"sistema": "pesado"})
+    conferir(codigo == ERRO_API and r["status"] == 503 and r["erro"] == "consulta_pesada", r)
     conferir(chamar("batimento", cliente) == (OK, None))
     conferir(chamar("sistemas", cliente) == (OK, {"sistemas": []}))
 
@@ -144,6 +159,8 @@ def main():
         ("incluir_falha", cliente, FALHA | {"campo_que_nao_existe": 1}),
         ("detalhe", cliente, "../sistemas"),
         ("detalhe", cliente, None),
+        ("resumo", cliente, periodo | {"status": [1]}),
+        ("resumo", cliente, periodo | {"limite": 10}),
     ]:
         codigo, r = chamar(nome, *argumentos)
         conferir(codigo == ERRO_ENTRADA and r["erro"] == "entrada", (nome, r))

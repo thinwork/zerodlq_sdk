@@ -9,7 +9,8 @@ use std::ptr;
 use std::time::Duration;
 
 use cliente::{
-    Erro, FiltrosComuns, FiltrosConsulta, MudancaStatus, NovaFalha, Pagina, TIMEOUT_PADRAO, ZeroDLQ,
+    Erro, FiltrosComuns, FiltrosConsulta, FiltrosResumo, MudancaStatus, NovaFalha, Pagina,
+    TIMEOUT_PADRAO, ZeroDLQ,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -282,6 +283,23 @@ pub unsafe extern "C" fn zerodlq_agrupadas(
             let filtros: FiltrosComuns = entrada(filtros_json, "filtros_json")?;
             let grupos: Value = json!(api.agrupadas(&filtros)?);
             responder(json!({ "grupos": grupos }))
+        })
+    }
+}
+
+/// # Safety
+/// Ver `include/zerodlq.h`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zerodlq_resumo(
+    cliente: *const Cliente,
+    filtros_json: *const c_char,
+    saida: *mut *mut c_char,
+) -> i32 {
+    unsafe {
+        executar(saida, || {
+            let api = handle(cliente)?;
+            let filtros: FiltrosResumo = entrada(filtros_json, "filtros_json")?;
+            responder(api.resumo(&filtros)?)
         })
     }
 }

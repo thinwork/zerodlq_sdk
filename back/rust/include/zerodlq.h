@@ -95,6 +95,16 @@ int32_t zerodlq_detalhe(const zerodlq_cliente *cliente, const char *guid, char *
 /* filtros_json: {"de","ate","status","tipo_origem","sistema","limite"}. Saída: {"grupos":[...]} */
 int32_t zerodlq_agrupadas(const zerodlq_cliente *cliente, const char *filtros_json, char **saida);
 
+/*
+ * Totais e série do período e situação atual das falhas abertas.
+ * filtros_json: {"de","ate","tipo_origem","sistema"}; "de" e "ate" são obrigatórios e "status"
+ * e "limite" não existem aqui (campo desconhecido é recusado). Saída: o JSON do schema Resumo
+ * do contrato; "abertas.calculado_em" pode ser null.
+ * Período grande pode dar ZERODLQ_ERRO_API com status 503 e "erro":"consulta_pesada": reduza a
+ * janela ou filtre um sistema; repetir a mesma chamada não ajuda.
+ */
+int32_t zerodlq_resumo(const zerodlq_cliente *cliente, const char *filtros_json, char **saida);
+
 int32_t zerodlq_batimento(const zerodlq_cliente *cliente, char **saida);
 
 /* Saída: {"sistemas":[...]} */
