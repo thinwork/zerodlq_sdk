@@ -177,6 +177,94 @@ public class ZeroDLQClientTests
         Assert.Equal(["ate", "de"], Busca(falso.Chamadas[1].Url).Keys.Order());
     }
 
+    private static string ResumoJson(string intervalo, string calculadoEm) => $$$"""
+        {"intervalo":"{{{intervalo}}}","de":"2000-01-01T00:00:00Z","ate":"2000-01-02T00:00:00Z",
+         "serie":[{"inicio":"2000-01-01T00:00:00Z","total":3},{"inicio":"2000-01-01T01:00:00Z","total":0}],
+         "total":3,"total_anterior":5000000000,
+         "por_sistema":[{"sistema":"sistema-exemplo","total":3}],
+         "por_classe":[{"erro_classe":"sem classe","total":3}],
+         "por_tipo":[{"tipo_origem":"job","total":3}],
+         "abertas":{"calculado_em":{{{calculadoEm}}},"total":4,"sem_responsavel":1,
+          "por_idade":[{"faixa":"1h","s1":1,"s2":0},{"faixa":"24h","s1":0,"s2":1},{"faixa":"7d","s1":1,"s2":0},{"faixa":"mais","s1":0,"s2":1}]}}
+        """;
+
+    [Fact]
+    public async Task Resumo_le_todos_os_campos_e_aceita_calculado_em_nulo_ou_preenchido()
+    {
+        var (api, falso) = Cliente(
+            (200, ResumoJson("minuto", "null")),
+            (200, ResumoJson("hora", "\"2000-01-02T00:00:00Z\"")),
+            (200, ResumoJson("dia", "null")));
+
+        var r = await api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate });
+
+        Assert.Equal("minuto", r.Intervalo);
+        Assert.Equal(De, r.De);
+        Assert.Equal(2, r.Serie.Count);
+        Assert.Equal(0, r.Serie[1].Total);
+        Assert.Equal(5_000_000_000L, r.TotalAnterior);
+        Assert.Equal("sistema-exemplo", r.PorSistema[0].Sistema);
+        Assert.Equal("sem classe", r.PorClasse[0].ErroClasse);
+        Assert.Equal(TipoOrigem.Job, r.PorTipo[0].TipoOrigem);
+        Assert.Null(r.Abertas.CalculadoEm);
+        Assert.Equal(1, r.Abertas.SemResponsavel);
+        Assert.Equal(["1h", "24h", "7d", "mais"], r.Abertas.PorIdade.Select(i => i.Faixa));
+        Assert.Equal(1, r.Abertas.PorIdade[3].S2);
+        Assert.Equal(1, r.Abertas.PorIdade[0].S1);
+
+        Assert.Equal(new DateTimeOffset(2000, 1, 2, 0, 0, 0, TimeSpan.Zero), (await api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate })).Abertas.CalculadoEm);
+        Assert.Equal("dia", (await api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate })).Intervalo);
+        Assert.Equal(HttpMethod.Get, falso.Chamadas[0].Metodo);
+        Assert.Equal("/v1/resumo", falso.Chamadas[0].Url.AbsolutePath);
+        Assert.Equal($"Bearer {Chave}", falso.Chamadas[0].Autorizacao);
+    }
+
+    [Fact]
+    public async Task Resumo_envia_sistema_e_tipo_origem_e_so_eles()
+    {
+        var (api, falso) = Cliente((200, ResumoJson("hora", "null")), (200, ResumoJson("hora", "null")));
+
+        await api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate, Sistema = "sistema exemplo", TipoOrigem = TipoOrigem.Job });
+        await api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate });
+
+        var busca = Busca(falso.Chamadas[0].Url);
+        Assert.Equal(["ate", "de", "sistema", "tipo_origem"], busca.Keys.Order());
+        Assert.Equal("sistema exemplo", busca["sistema"]);
+        Assert.Equal("job", busca["tipo_origem"]);
+        Assert.Equal(De.ToString("O"), busca["de"]);
+        Assert.DoesNotContain("status", falso.Chamadas[0].Url.Query);
+        Assert.DoesNotContain("limite", falso.Chamadas[0].Url.Query);
+        Assert.Equal(["ate", "de"], Busca(falso.Chamadas[1].Url).Keys.Order());
+    }
+
+    [Fact]
+    public async Task Resumo_consulta_pesada_e_validacao_viram_ZeroDLQException_sem_repetir()
+    {
+        var (api, falso) = Cliente(
+            (503, """{"erro":"consulta_pesada","mensagem":"Reduza o período."}"""),
+            (400, """{"erro":"validacao","mensagem":"Campos inválidos.","campos":[{"campo":"limite","problema":"parâmetro desconhecido"}]}"""));
+
+        var pesada = await Assert.ThrowsAsync<ZeroDLQException>(() => api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate }));
+        Assert.Equal(503, pesada.Status);
+        Assert.Equal("consulta_pesada", pesada.Erro);
+        Assert.Equal("Reduza o período.", pesada.Message);
+        Assert.Single(falso.Chamadas);
+
+        var invalida = await Assert.ThrowsAsync<ZeroDLQException>(() => api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate }));
+        Assert.Equal(400, invalida.Status);
+        Assert.Equal("validacao", invalida.Erro);
+        Assert.Equal("limite", invalida.Campos[0].Campo);
+    }
+
+    [Fact]
+    public async Task Resumo_sem_serie_ou_abertas_esta_fora_do_contrato()
+    {
+        var (api, _) = Cliente((200, """{"intervalo":"hora"}"""));
+
+        var erro = await Assert.ThrowsAsync<ZeroDLQException>(() => api.ResumoAsync(new FiltrosResumo { De = De, Ate = Ate }));
+        Assert.Equal("interno", erro.Erro);
+    }
+
     [Fact]
     public async Task Batimento_nao_envia_corpo_e_exige_204()
     {

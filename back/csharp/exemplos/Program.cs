@@ -12,6 +12,7 @@ var exemplos = new Dictionary<string, Func<ZeroDLQClient, Task>>
     ["consultar-e-detalhar"] = ConsultarEDetalhar.Rodar,
     ["alterar-status"] = api => AlterarStatus.Rodar(api, args.ElementAtOrDefault(1)),
     ["falhas-agrupadas"] = FalhasAgrupadas.Rodar,
+    ["resumo-do-painel"] = ResumoDoPainel.Rodar,
     ["batimento"] = Batimento.Rodar,
     ["sistemas"] = ListarSistemas.Rodar,
 };
